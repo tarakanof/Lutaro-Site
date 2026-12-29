@@ -53,6 +53,14 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     it for you. If nothing else works, you can always type the camera's IP
     address by hand.
   </p>
+  <div class="note">
+    <strong>Camera's own hotspot: try 5&nbsp;GHz first.</strong> If your
+    camera supports 5&nbsp;GHz, try it first for the camera's own hotspot,
+    whether Lutaro starts it over Bluetooth or you join it by hand. It may
+    help your device reconnect faster. If you can't see the camera's hotspot,
+    try 2.4&nbsp;GHz instead.
+    <span class="path">MENU → Network → Wi-Fi → Wi-Fi Frequency Band → 5GHz</span>
+  </div>
 
   <h3 id="bluetooth">Bluetooth (easiest): Lutaro starts the camera's hotspot</h3>
   <p>
@@ -266,8 +274,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <li>
       <strong>Cannot join the camera's hotspot</strong> - look for a Wi-Fi
     message on your phone and allow it. If your phone cannot see the hotspot
-    at all, set <em>Network → Wi-Fi → Wi-Fi Frequency Band</em> to
-    2.4&nbsp;GHz.
+    at all, fall back to 2.4&nbsp;GHz: set <em>Network → Wi-Fi → Wi-Fi
+    Frequency Band</em> to 2.4GHz on the camera.
     </li>
   </ul>
 
