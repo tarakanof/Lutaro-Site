@@ -34,6 +34,7 @@ const BAND = { red: '#d92509', turquoise: '#10b3a9', cobalt: '#1746d6', lime: '#
 <meta name="description" content={description} />
 <link rel="canonical" href={canonical} />
 <meta name="theme-color" content={BAND[tone]} />
+{home && <meta name="color-scheme" content="only light" />}
 <link rel="icon" href={`${base}/favicon.ico`} sizes="48x48" />
 <link rel="icon" href={`${base}/favicon-96.png`} type="image/png" sizes="96x96" />
 <link rel="apple-touch-icon" href={`${base}/apple-touch-icon.png`} />
@@ -99,8 +100,9 @@ const BAND = { red: '#d92509', turquoise: '#10b3a9', cobalt: '#1746d6', lime: '#
   .tone-amber { --band: #f6b02c; --on-band: #4a2403; }
 
   /* Past 1920 px the art keeps growing with the window, so the type and the
-     columns, which are in rem, grow at the same rate. */
-  .home-root { font-size: max(16px, 100vw / 120); }
+     columns, which are in rem, grow at the same rate.
+     The home page is one set of painted sections. It has no dark version, and the browser should not make one up. */
+  .home-root { color-scheme: only light; font-size: max(16px, 100vw / 120); }
 
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }

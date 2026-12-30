@@ -86,6 +86,10 @@ change `flight.py`, render `flight-desktop` and `flight-mobile` again and run
 `flight_css.py`; do not edit the CSS file by hand. A slide needs a clear path,
 because two that touch cut into each other on screen.
 
+The home page has no dark version (`color-scheme: only light`). Don't put a CSS
+background behind an app capture to make it larger: extend the picture instead, in
+`build_images.py`. Extensions that darken pages change the color but not the picture.
+
 To try a change, run one scene small and with few samples, for example
 `python blender/hero.py test.png 850 610 32`. If you move the slide in
 `bank.py` or the toast in `toast.py`, `build_images.py` prints the new overlay
