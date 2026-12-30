@@ -1,6 +1,9 @@
 #!/bin/bash
 # usage: render_all.sh <python with bpy> <out dir> [names...]   final renders, one after another (they share the GPU)
-PY=$1; R=$2; shift 2; cd "$(dirname "$0")" || exit 1; mkdir -p "$R"
+PY=$1; R=$2; shift 2
+# The scenes run from this folder, so make the caller's relative paths absolute first.
+case $PY in /*) ;; */*) PY=$PWD/$PY ;; esac
+mkdir -p "$R" && R=$(cd "$R" && pwd) && cd "$(dirname "$0")" || exit 1
 want="${*:-hero hero-m og tray bank bank-done bank-slide loupe connect connect-m toast toast-slice objects}"
 for n in $want; do
   case $n in
