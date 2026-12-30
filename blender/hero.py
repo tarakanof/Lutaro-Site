@@ -1,12 +1,12 @@
 """Red section, the hero: a camera with four numbered slots, fed like a toaster from a long box of slides.
-usage: python hero.py out.png W H samples [desktop|mobile|og] [progress|base|glow|lever]
+usage: python hero.py out.png W H samples [desktop|mobile|og] [progress|base|lever]
 progress is a number from 0 to 1: the whole picture at that point of the scroll (flight.py), 0 when left out.
-The page animates layers instead: base has no flying or seated slides and no lever, glow is base with all four slots lit,
-lever is the lever alone, cards renders nothing. flight_layers.py adds the slides."""
+The page draws the moments in between itself: base has no flying or seated slides and no lever, lever is the lever alone,
+cards renders nothing and is for flight_bake.py, which takes the rest of what the page needs from this scene."""
 import sys; sys.path.insert(0,__file__.rsplit('/',1)[0])
 from kit import *; from toaster import *; import flight
 out,W,H,SPP=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]); view=sys.argv[5] if len(sys.argv)>5 else 'desktop'
-layer=sys.argv[6] if len(sys.argv)>6 else '0'; at=0. if layer in ('base','glow','lever','cards') else float(layer); FV='mobile' if view=='mobile' else 'desktop'
+layer=sys.argv[6] if len(sys.argv)>6 else '0'; at=0. if layer in ('base','lever','cards') else float(layer); FV='mobile' if view=='mobile' else 'desktop'
 s=reset(); world((.9,.92,1,1),.22)
 # ---- set
 sweep(lin('C6260F'),(.30,.11,.08,1),(.16,.12,.115,1))
@@ -14,11 +14,11 @@ sweep(lin('C6260F'),(.30,.11,.08,1),(.16,.12,.115,1))
 mob=view=='mobile'
 T=empty('toaster',(4.6,-8,0) if mob else (9.5,0,0),(0,0,math.radians(-13)))
 bpy.context.view_layer.update()
-toaster(T,flight.lever(at),(0,1,2,3) if layer=='glow' or at>.86 else (2,3))
+toaster(T,flight.lever(at),(0,1,2,3) if at>.86 else (2,3))
 blk=mat('cordblk',(.014,.012,.012,1),rough=.42,rvar=.1)
 tube('cord',[(20.5,4.2,2.2),(25,5.4,1.0),(29,3,.32),(30,-6,.32),(36,-12,.32),(48,-9,.32),(70,-16,.32)],.3,blk)
 # ---- slides in the camera; flight.py says where they are, here and below
-E={}; pose=flight.poses(FV,at); bare=layer in ('base','glow','lever')
+E={}; pose=flight.poses(FV,at); bare=layer in ('base','lever')
 def fly(k,**film):                                          # flat, or the page could not move them as flat pictures
     p,a=pose[k]; e=slide(k,None,p,tuple(math.radians(v) for v in a),flat=True,**film); E[k]=e
     for o in e.children: o.hide_render=bare
@@ -57,7 +57,7 @@ elif view=='og': camera((-3,-88,46),(-1.2,0,13.2),47.5,focus=(4,-5,10),fstop=32)
 else: camera((-2,-84,62),(2.3,5,10.2),80,focus=(4,-9,10),fstop=40)
 if bare or at>.86:
     for o in s.objects:
-        if o.name in ('leverarm','leverknob'): o.hide_render=layer in ('base','glow')
+        if o.name in ('leverarm','leverknob'): o.hide_render=layer=='base'
     if layer!='base':                                      # pushed down, the elements burn brighter
         for n,v in (('element',14),('warm',5)): bpy.data.materials[n].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=v
 if layer=='lever':

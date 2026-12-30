@@ -1,6 +1,6 @@
 """Where every slide of the hero is while the page scrolls. progress runs from 0 (top of the page) to 1.
-hero.py places the slides with it, flight_css.py turns the same numbers into CSS keyframes, so page and render agree.
-A pose is (x, y, z) in scene units and Euler angles in degrees, in the order Blender and `rotateZ() rotateY() rotateX()` share."""
+hero.py places the slides with it, and flight_bake.py hands the same numbers to the page, so page and render agree.
+A pose is (x, y, z) in scene units and Euler angles in degrees, in Blender's XYZ order."""
 import math
 from mathutils import Matrix, Vector
 TOP=.7+12.8; SX=[-8.85,-2.95,2.95,8.85]                         # height of the deck and the slot centres, also for toaster.py

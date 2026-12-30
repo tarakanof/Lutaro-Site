@@ -74,17 +74,26 @@ Apple's device frames.
 python blender/textures.py <kit>/photos blender/tex   # slide photos and labels
 blender/render_all.sh <python with bpy> <out>         # every scene, or name some: hero-base tray
 python blender/build_images.py <out> <kit>            # masters, icons, social image
-python blender/flight_css.py <out>                    # the slides of the hero and the styles that fly them
+python blender/flight_pack.py <out>                   # what the hero needs to move
 ```
 
-The hero moves with CSS only (`src/components/Flight.astro`). The background is
-`hero-base`, without the slides that move. `flight_layers.py` renders each of
-those alone, lit as at the start and as at the end, and `flight_css.py` lays
-them flat and writes `src/styles/hero-flight.css`: the Blender camera, the sun
-for the shadows, and the poses as keyframes on the scroll timeline. If you
-change `flight.py`, render `flight-desktop` and `flight-mobile` again and run
-`flight_css.py`; do not edit the CSS file by hand. A slide needs a clear path,
-because two that touch cut into each other on screen.
+The hero is a still picture first: `hero.webp` is the whole scene at the top of
+the page. After the first paint `src/scripts/hero.ts` puts a canvas over the part
+where things move, and `src/scripts/flight.ts` draws it with WebGL 2 for the
+current scroll position. Under reduced motion, without scripts or without WebGL 2
+the still stays.
+
+The canvas lights the slides the way the scene does. `flight_bake.py` takes what
+it needs from Blender: the camera, the poses, the light on every slide, and the
+floor, the camera's top and the box without direct sun. The shader looks from each
+point towards the sun, sees which slides are in the way, and mixes the picture with
+sun (`hero-base`) and the one without. So a shadow is where Blender puts it, also
+on other slides. `flight_pack.py` writes all of it to `src/assets/home/flight/`;
+do not edit those files by hand. After a change in `flight.py`, render `hero`,
+`hero-m`, `flight-desktop` and `flight-mobile` again, then run `build_images.py`
+and `flight_pack.py`. After a change to the scene itself, render every `hero-*`
+too. A slide needs a clear path, because two that touch cut into each other on
+screen.
 
 The home page has no dark version (`color-scheme: only light`). Don't put a CSS
 background behind an app capture to make it larger: extend the picture instead, in

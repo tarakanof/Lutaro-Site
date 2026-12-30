@@ -107,8 +107,7 @@ const app = {
     <div class="scene"><div class="art">
     <Pic {...heroArt} mobile={heroArtPhone} quality={heroQuality} eager
       alt="A long white box of slides, its front the Lutaro icon. Slides hop out of it and drop into a red camera with four numbered slots on top, like bread into a toaster." />
-    <Flight view="desktop" order={['deep-water', 'meadow', 'blue-hour', 'october', 'spring-air', 'northern', 'window-light', 'cape-gold', 'night-steel', 'coastline', 'warm-dust', 'tulip-velvet']} />
-    <Flight view="mobile" order={['deep-water', 'meadow', 'blue-hour', 'october', 'spring-air', 'northern', 'cape-gold', 'night-steel', 'coastline', 'tulip-velvet']} />
+    <Flight />
     </div></div>
     <div class="wrap pitch">
       <h1><span>Every look <br class="s" />you’ve made, </span><span>ready for your <br class="s" />Sony camera.</span></h1>
@@ -320,9 +319,9 @@ const app = {
 
   /* ---- hero */
   .hero { --bg: #d92509; --ink: #fff; height: min(74.4vw, 80.625rem); }
-  /* the picture covers the section from its bottom edge; Flight lays the slides over it in the picture's own units */
+  /* the picture covers the section from its bottom edge; Flight draws over the part of it where things move, with the same fade */
   .hero .scene { position: absolute; inset: 0; container-type: size; }
-  .hero .art { --w: max(100cqw, 100cqh * 5120 / 3680); position: absolute; bottom: 0; left: calc(50cqw - var(--w) / 2); width: var(--w); aspect-ratio: 5120 / 3680; }
+  .hero .art { --fade-from: 0; --fade-to: 0; --w: max(100cqw, 100cqh * 5120 / 3680); position: absolute; bottom: 0; left: calc(50cqw - var(--w) / 2); width: var(--w); aspect-ratio: 5120 / 3680; }
   .hero .art > :global(picture img) { display: block; width: 100%; height: 100%; max-width: none; }
   .pitch { padding-top: clamp(5.75rem, 7.6vw, 8rem); }
   h1 span { display: block; }
@@ -451,7 +450,7 @@ const app = {
   .last .say { max-width: 13em; font-weight: 400; }
   .last .buy { flex-direction: column; align-items: flex-start; }
 
-  /* ---- the hero's motion is in Flight.astro; these are the other two things that move, only while you scroll past them */
+  /* ---- the hero's motion is in src/scripts; these are the other two things that move, only while you scroll past them */
   @media (prefers-reduced-motion: no-preference) {
     @supports (animation-timeline: view()) {
       .bank { view-timeline: --bank block; }
@@ -477,8 +476,8 @@ const app = {
     .hero { height: auto; display: flex; flex-direction: column; }
     .hero .pitch { order: 1; }
     .hero .scene { order: 2; position: relative; margin-top: -21vw; container-type: normal; }
-    .hero .art { position: relative; left: 0; width: 100%; }
-    .hero .art > :global(picture img) { -webkit-mask-image: linear-gradient(transparent 20%, #000 40%); mask-image: linear-gradient(transparent 20%, #000 40%); }
+    .hero .art { --fade-from: .14; --fade-to: .34; position: relative; left: 0; width: 100%; }
+    .hero .art > :global(picture img) { --fade: linear-gradient(transparent calc(var(--fade-from) * 100%), #000 calc(var(--fade-to) * 100%)); -webkit-mask-image: var(--fade); mask-image: var(--fade); }
 
     .library .wrap { height: calc((100vw - 2 * var(--gut)) * .94 + 40px); --down: 12cqw; }
     .library .copy { width: 46cqw; }
@@ -508,8 +507,7 @@ const app = {
     br.s { display: inline; }
     .pitch { padding-top: 86px; }
     .hero .scene { margin-top: -8px; }
-    .hero .art { aspect-ratio: 1755 / 2100; }
-    .hero .art > :global(picture img) { -webkit-mask-image: linear-gradient(transparent, #000 13%); mask-image: linear-gradient(transparent, #000 13%); }
+    .hero .art { --fade-from: 0; --fade-to: .13; aspect-ratio: 1755 / 2100; }
 
     .library :global(.ghost) { width: 1500px; }
     .library .wrap { height: 1240px; height: calc(300px + 236vw); container-type: normal; }

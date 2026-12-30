@@ -1,106 +1,41 @@
 ---
 /**
  * The slides of the hero, flying from the box into the camera while the page scrolls.
- * Each slide is one flat picture moved in 3D: hero-flight.css (written by blender/flight_css.py)
- * holds the camera, the sun and the poses of the Blender scene the background was rendered from.
- * The shadows are the same slides again, pushed onto the floor along the sun's direction.
- * Nothing here moves without scroll timelines or under reduced motion; the first pose is the still.
+ * The picture under this canvas is a whole Blender render of the first moment. It is what everybody sees first, and all
+ * there is without WebGL 2, without scripts or under reduced motion. The canvas goes over the part where things move.
+ * src/scripts/hero.ts loads it after the first paint, src/scripts/flight.ts draws it.
  */
 import type { ImageMetadata } from 'astro';
-import { PHONE, srcset } from '../lib/pictures';
-import '../styles/hero-flight.css';
+import { srcset } from '../lib/pictures';
 
-interface Props { view: 'desktop' | 'mobile'; order: string[] }
-const { view, order } = Astro.props;
 const files = import.meta.glob<{ default: ImageMetadata }>('../assets/home/flight/*/*.webp', { eager: true });
-const phone = view === 'mobile';
-const NOTHING = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+const plain = import.meta.glob<string>(['../assets/home/flight/*/mask.webp', '../assets/home/flight/*.json'], { eager: true, query: '?url', import: 'default' });
 
-/** One layer, not fetched at all in the other view. What only shows after some scrolling gets a low priority.
- *  Not loading="lazy": Safari never loads a lazy picture that sits in a 3D transform. */
-async function layer(name: string, widths: number[], sizes: string) {
+async function picture(view: string, name: string, quality: number, widths: number[] = []) {
   const src = files[`../assets/home/flight/${view}/${name}.webp`].default;
-  const own = { src, widths: [...widths, src.width], sizes };
-  const avif = await srcset(own, 'avif', 78);
-  const webp = await srcset(own, 'webp', 86);
-  return { avif: avif.set, webp: webp.set, last: webp.last, sizes };
+  const own = { src, widths: [...widths, src.width], sizes: '' };
+  return [(await srcset(own, 'avif', quality)).set, (await srcset(own, 'webp', quality + 12)).set];
 }
-const card = (name: string) => (phone ? layer(name, [168, 224], '14vw') : layer(name, [192, 264, 360], '8.6vw'));
-const slides = Object.fromEntries(await Promise.all(order.map(async (name) => [name, [await card(`${name}-0`), await card(`${name}-1`)]] as const)));
-const glow = await layer('glow', phone ? [390, 780] : [520, 1040, 1600], phone ? '66vw' : '34vw');
-const lever = await layer('lever', [], '5vw');
-
-const next = phone ? 'coastline' : 'warm-dust';
-const slotted = ['deep-water', 'meadow', 'tulip-velvet', next];
-const air = order.filter((name) => !slotted.includes(name));
-const groups = [{ kind: 'inbox', names: ['blue-hour'] }, { kind: 'slots', names: slotted }, { kind: 'air', names: air }];
+const load = async (view: string, widths: number[]) => ({
+  numbers: plain[`../assets/home/flight/${view}.json`],
+  pictures: {
+    base: await picture(view, 'base', 80, widths),
+    mask: [plain[`../assets/home/flight/${view}/mask.webp`]], // as it is: hard edges, no losses
+    floor: await picture(view, 'floor', 80),
+    deck: await picture(view, 'deck', 80),
+    crate: await picture(view, 'crate', 76),
+    slides: await picture(view, 'slides', 76),
+    lever: await picture(view, 'lever', 80),
+  },
+});
+const parts = { desktop: await load('desktop', [1200, 1700, 2240, 2900]), mobile: await load('mobile', [780, 1170]) };
 ---
-<div class:list={['flight', view]} aria-hidden="true">
-  <picture class="glow"><source media={phone ? '(min-width: 700.02px)' : PHONE} srcset={NOTHING} /><source type="image/avif" srcset={glow.avif} sizes={glow.sizes} /><img src={glow.last} srcset={glow.webp} sizes={glow.sizes} alt="" fetchpriority="low" decoding="async" /></picture>
-  <div class="space floor"><div class="world"><div class="fall">{order.map((name) => <i class={name} />)}</div></div></div>
-  <div class="space deck"><div class="world"><div class="fall">{slotted.map((name) => <i class={name} />)}</div></div></div>
-  {groups.map(({ kind, names }) => (
-    <div class:list={['space', kind]}><div class="world">
-      {names.map((name) => (
-        <div class:list={['card', name]}>
-          <i class="edge" />
-          {slides[name].map((one, end) => (
-            <picture><source media={phone ? '(min-width: 700.02px)' : PHONE} srcset={NOTHING} /><source type="image/avif" srcset={one.avif} sizes={one.sizes} /><img src={one.last} srcset={one.webp} sizes={one.sizes} width="288" height="288" alt="" fetchpriority={end ? 'low' : 'high'} decoding={end ? 'async' : 'auto'} /></picture>
-          ))}
-        </div>
-      ))}
-    </div></div>
-  ))}
-  <picture class="lever"><source media={phone ? '(min-width: 700.02px)' : PHONE} srcset={NOTHING} /><source type="image/avif" srcset={lever.avif} sizes={lever.sizes} /><img src={lever.last} srcset={lever.webp} sizes={lever.sizes} alt="" /></picture>
-</div>
+<canvas class="flight" data-parts={JSON.stringify(parts)} aria-hidden="true"></canvas>
+<script>
+  import '../scripts/hero';
+</script>
 
-<style is:global>
-  .flight { position: absolute; inset: 0; container-type: size; pointer-events: none; }
-  .flight.mobile { display: none; }
-  .flight .space { position: absolute; inset: 0; perspective: var(--eye); perspective-origin: 50% var(--horizon); }
-  .flight .world { position: absolute; left: 50%; top: var(--horizon); width: 0; height: 0; transform-style: preserve-3d; transform-origin: 0 0; transform: var(--world); }
-  .flight .card, .flight .fall i { position: absolute; left: calc(var(--u) * -2.75); top: calc(var(--u) * -2.75); width: calc(var(--u) * 5.5); height: calc(var(--u) * 5.5); }
-  .flight img { display: block; width: 100%; height: 100%; max-width: none; }
-  .flight .card { transform-style: preserve-3d; }
-  .flight .card picture { position: absolute; inset: 0; }
-  .flight .card picture + picture { opacity: 0; transform: translateZ(calc(var(--u) * .03)); }
-  /* the thickness of the mount: a second sheet behind the face, lighter on top where the light comes from */
-  .flight .edge { position: absolute; inset: 0; transform: translateZ(calc(var(--u) * -.2)); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 55 55'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop offset='.1' stop-color='%23f1e8de'/%3E%3Cstop offset='.3' stop-color='%23c0ada3'/%3E%3Cstop offset='1' stop-color='%23917f79'/%3E%3C/linearGradient%3E%3Crect x='2.6' y='2.6' width='49.8' height='49.8' rx='2.8' fill='url(%23g)'/%3E%3C/svg%3E") 0 0 / 100% 100%; }
-  .flight .glow, .flight .lever { position: absolute; }
-  .flight .glow { opacity: 0; }
-  /* hidden by the box or by the front lip of the slots */
-  .flight .inbox { clip-path: var(--over-box); }
-  .flight .slots { clip-path: var(--above-lip); }
-  .flight .air .blue-hour { visibility: hidden; }
-  /* shadows: never darker than one shadow, and never on top of what stands on the floor */
-  .flight .floor { clip-path: var(--open-floor); mix-blend-mode: darken; }
-  .flight .deck { clip-path: var(--on-deck); mix-blend-mode: darken; }
-  .flight .fall { position: absolute; width: 0; height: 0; transform-style: preserve-3d; transform-origin: 0 0; transform: var(--sun); }
-  .flight .deck .fall { transform: var(--deck); }
-  .flight .fall i { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 55 55'%3E%3Cfilter id='b'%3E%3CfeGaussianBlur stdDeviation='.9'/%3E%3C/filter%3E%3Crect x='2.5' y='2.5' width='50' height='50' rx='3' fill='%23971404' filter='url(%23b)'/%3E%3C/svg%3E") 0 0 / 100% 100%; }
-
-  @media (max-width: 700px) {
-    .flight.desktop { display: none; }
-    .flight.mobile { display: block; }
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    @supports (animation-timeline: scroll()) {
-      .flight { --run: 0 33vw; --lit: var(--run); }
-      .flight.mobile { --run: 0 86vw; }
-      .flight .card, .flight .fall i, .flight .lever { animation: var(--fly) both linear; animation-timeline: scroll(); animation-range: var(--run); }
-      .flight .card picture + picture { animation: flight-light both linear; animation-timeline: scroll(); animation-range: var(--lit); }
-      .flight .blue-hour { --lit: 0 5vw; }
-      .flight.mobile .blue-hour { --lit: 0 14vw; }
-      .flight .glow { animation: flight-glow both linear; animation-timeline: scroll(); animation-range: var(--run); }
-      .flight .lever { --fly: d-lever; }
-      .flight.mobile .lever { --fly: m-lever; }
-      .flight .inbox .card { animation-name: var(--fly), flight-leave; }
-      .flight .air .blue-hour { animation-name: var(--fly), flight-join; }
-    }
-  }
-  @keyframes flight-light { to { opacity: 1; } }
-  @keyframes flight-glow { 0%, 82% { opacity: 0; } 92%, 100% { opacity: 1; } }
-  /* out of the box, Blue Hour changes from the group behind the cards to the one in front of them */
-  @keyframes flight-leave { 0%, 40% { visibility: visible; } 40.01%, 100% { visibility: hidden; } }
-  @keyframes flight-join { 0%, 40% { visibility: hidden; } 40.01%, 100% { visibility: visible; } }
+<style>
+  .flight { position: absolute; opacity: 0; pointer-events: none; }
+  .flight:global(.on) { opacity: 1; transition: opacity .2s; }
 </style>
