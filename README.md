@@ -72,7 +72,7 @@ Apple's device frames.
 
 ```sh
 python blender/textures.py <kit>/photos blender/tex   # slide photos and labels
-blender/render_all.sh <python with bpy> <out>         # every scene, or name some: hero tray
+blender/render_all.sh <python with bpy> <out>         # every scene, or name some: hero-base tray
 python blender/build_images.py <out> <kit>            # masters, icons, social image
 python blender/flight_css.py <out>                    # the slides of the hero and the styles that fly them
 ```

@@ -451,7 +451,7 @@ const app = {
   .last .say { max-width: 13em; font-weight: 400; }
   .last .buy { flex-direction: column; align-items: flex-start; }
 
-  /* ---- two things move, and only while you scroll past them */
+  /* ---- the hero's motion is in Flight.astro; these are the other two things that move, only while you scroll past them */
   @media (prefers-reduced-motion: no-preference) {
     @supports (animation-timeline: view()) {
       .bank { view-timeline: --bank block; }
