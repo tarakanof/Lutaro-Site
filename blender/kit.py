@@ -202,11 +202,12 @@ def mount_mat(k,tint=(1,1,1,1),blank=False):
 _mesh={}; _rnd=random.Random(11)
 def warp(o,bow,tw):
     for v in o.data.vertices: x,y,_=v.co; v.co.z+=bow*(x*x-3)+tw*x*y
-def slide(k,parent=None,loc=(0,0,0),rot=(0,0,0),tint=(1,1,1,1),thick=.22,**film):
+def slide(k,parent=None,loc=(0,0,0),rot=(0,0,0),tint=(1,1,1,1),thick=.22,flat=False,**film):
     """Mounted slide in local xy, facing +z."""
     e=empty('slide-'+k,loc,rot)
     if parent: e.parent=parent
     r=_rnd; bow,tw=r.uniform(-.013,.013),r.uniform(-.006,.006)   # card never stays flat
+    if flat: bow=tw=0
     if thick not in _mesh:
         o=plate('mount',[rrect(5,5,.28),rrect(3.52,2.36,.1,4)],thick,.045,None); _mesh[thick]=o.data; mod=[(x.type) for x in o.modifiers]; bpy.data.objects.remove(o)
         me=bpy.data.meshes.new('film'); G=9; me.from_pydata([(-1.79+3.58*i/(G-1),-1.2+2.4*j/(G-1),0) for j in range(G) for i in range(G)],[],[(j*G+i,j*G+i+1,j*G+G+i+1,j*G+G+i) for j in range(G-1) for i in range(G-1)])
@@ -215,7 +216,7 @@ def slide(k,parent=None,loc=(0,0,0),rot=(0,0,0),tint=(1,1,1,1),thick=.22,**film)
         for q in me.polygons: q.use_smooth=True
         _mesh['film']=me
     o=link(bpy.data.objects.new('mount',_mesh[thick].copy())); o.data.materials.clear(); o.data.materials.append(mount_mat(k,tint)); o.parent=e; warp(o,bow,tw); smooth(o)
-    f=link(bpy.data.objects.new('film',_mesh['film'].copy())); f.data.materials.clear(); f.data.materials.append(film_mat(k,**film)); f.parent=e; warp(f,bow+r.uniform(-.006,.012),tw); f.location=(0,0,thick*.12)
+    f=link(bpy.data.objects.new('film',_mesh['film'].copy())); f.data.materials.clear(); f.data.materials.append(film_mat(k,**film)); f.parent=e; sag=r.uniform(-.006,.012); warp(f,0 if flat else bow+sag,tw); f.location=(0,0,thick*.12)
     return e
 # ---------- light, camera, render
 def aim(o,target):

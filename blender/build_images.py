@@ -12,7 +12,7 @@ def render(n,rgba=False): return Image.open(f'{R}/{n}.png').convert('RGBA' if rg
 def trim(im,box,pad=0): return im.crop((max(0,box[0]-pad),max(0,box[1]-pad),min(im.width,box[2]+pad),min(im.height,box[3]+pad)))
 def shot(n): return Image.open(S+n+'.png').convert('RGB')
 # ---- renders
-for n in ('hero','hero-m','connect','connect-m'): art(render(n),n)
+for n,m in (('hero-base','hero'),('hero-m-base','hero-m'),('connect','connect'),('connect-m','connect-m')): art(render(n),m)      # flight_css.py adds the slides of the hero
 for n in ('tray','loupe'):
     i=render(n,True); art(trim(i,i.getchannel('A').getbbox(),4),n)
 art(render('bank',True),'bank')

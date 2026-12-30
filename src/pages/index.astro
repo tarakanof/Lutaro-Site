@@ -7,6 +7,7 @@ import { APP_ID, APP_STORE_URL, SUPPORT_EMAIL, base } from '../lib/site.mjs';
 import { PHONE, srcset } from '../lib/pictures';
 import artifact from '../data/camera-support-catalog.json';
 
+import Flight from '../components/Flight.astro';
 import hero from '../assets/home/hero.webp';
 import heroPhone from '../assets/home/hero-m.webp';
 import tray from '../assets/home/tray.webp';
@@ -103,8 +104,12 @@ const app = {
   </Fragment>
 
   <section class="hero">
-    <Pic {...heroArt} mobile={heroArtPhone} quality={heroQuality} eager class="scene"
+    <div class="scene"><div class="art">
+    <Pic {...heroArt} mobile={heroArtPhone} quality={heroQuality} eager
       alt="A long white box of slides, its front the Lutaro icon. Slides hop out of it and drop into a red camera with four numbered slots on top, like bread into a toaster." />
+    <Flight view="desktop" order={['deep-water', 'meadow', 'blue-hour', 'october', 'spring-air', 'northern', 'window-light', 'cape-gold', 'night-steel', 'coastline', 'warm-dust', 'tulip-velvet']} />
+    <Flight view="mobile" order={['deep-water', 'meadow', 'blue-hour', 'october', 'spring-air', 'northern', 'cape-gold', 'night-steel', 'coastline', 'tulip-velvet']} />
+    </div></div>
     <div class="wrap pitch">
       <h1><span>Every look <br class="s" />you’ve made, </span><span>ready for your <br class="s" />Sony camera.</span></h1>
       <p class="say">The camera has a handful of slots. Lutaro keeps all the rest, and drops in the one you want today.</p>
@@ -315,7 +320,10 @@ const app = {
 
   /* ---- hero */
   .hero { --bg: #d92509; --ink: #fff; height: min(74.4vw, 80.625rem); }
-  .hero :global(.scene img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
+  /* the picture covers the section from its bottom edge; Flight lays the slides over it in the picture's own units */
+  .hero .scene { position: absolute; inset: 0; container-type: size; }
+  .hero .art { --w: max(100cqw, 100cqh * 5120 / 3680); position: absolute; bottom: 0; left: calc(50cqw - var(--w) / 2); width: var(--w); aspect-ratio: 5120 / 3680; }
+  .hero .art > :global(picture img) { display: block; width: 100%; height: 100%; max-width: none; }
   .pitch { padding-top: clamp(5.75rem, 7.6vw, 8rem); }
   h1 span { display: block; }
   .pitch .say { max-width: 20.5em; font-weight: 400; }
@@ -468,8 +476,9 @@ const app = {
   @media (max-width: 1000px) {
     .hero { height: auto; display: flex; flex-direction: column; }
     .hero .pitch { order: 1; }
-    .hero :global(.scene) { order: 2; margin-top: -21vw; }
-    .hero :global(.scene img) { position: static; height: auto; -webkit-mask-image: linear-gradient(transparent 20%, #000 40%); mask-image: linear-gradient(transparent 20%, #000 40%); }
+    .hero .scene { order: 2; position: relative; margin-top: -21vw; container-type: normal; }
+    .hero .art { position: relative; left: 0; width: 100%; }
+    .hero .art > :global(picture img) { -webkit-mask-image: linear-gradient(transparent 20%, #000 40%); mask-image: linear-gradient(transparent 20%, #000 40%); }
 
     .library .wrap { height: calc((100vw - 2 * var(--gut)) * .94 + 40px); --down: 12cqw; }
     .library .copy { width: 46cqw; }
@@ -498,8 +507,9 @@ const app = {
   @media (max-width: 700px) {
     br.s { display: inline; }
     .pitch { padding-top: 86px; }
-    .hero :global(.scene) { margin-top: -8px; }
-    .hero :global(.scene img) { width: 100%; -webkit-mask-image: linear-gradient(transparent, #000 13%); mask-image: linear-gradient(transparent, #000 13%); }
+    .hero .scene { margin-top: -8px; }
+    .hero .art { aspect-ratio: 1755 / 2100; }
+    .hero .art > :global(picture img) { -webkit-mask-image: linear-gradient(transparent, #000 13%); mask-image: linear-gradient(transparent, #000 13%); }
 
     .library :global(.ghost) { width: 1500px; }
     .library .wrap { height: 1240px; height: calc(300px + 236vw); container-type: normal; }

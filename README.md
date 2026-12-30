@@ -59,11 +59,14 @@ them at build time.
 
 - `kit.py` has the shared materials, slides and lights, `toaster.py` the red
   camera. The other scripts are one scene each.
+- `flight.py` says where every slide of the hero is while the page scrolls, from
+  0 at the top to 1. `hero.py` renders any moment of it, for example
+  `python blender/hero.py test.png 1536 1104 32 desktop 0.5`.
 - `alternative/` has the scenes for the other art direction, which is kept in
   `prototypes/a/`.
 
 To render again you need Python with Blender 5 as the `bpy` module, and Python
-with Pillow and pillow-avif-plugin for the image steps. `<kit>` is a folder
+with Pillow, numpy and pillow-avif-plugin for the image steps. `<kit>` is a folder
 that is not in this repository: the sample photos, app captures, app icon and
 Apple's device frames.
 
@@ -71,7 +74,17 @@ Apple's device frames.
 python blender/textures.py <kit>/photos blender/tex   # slide photos and labels
 blender/render_all.sh <python with bpy> <out>         # every scene, or name some: hero tray
 python blender/build_images.py <out> <kit>            # masters, icons, social image
+python blender/flight_css.py <out>                    # the slides of the hero and the styles that fly them
 ```
+
+The hero moves with CSS only (`src/components/Flight.astro`). The background is
+`hero-base`, without the slides that move. `flight_layers.py` renders each of
+those alone, lit as at the start and as at the end, and `flight_css.py` lays
+them flat and writes `src/styles/hero-flight.css`: the Blender camera, the sun
+for the shadows, and the poses as keyframes on the scroll timeline. If you
+change `flight.py`, render `flight-desktop` and `flight-mobile` again and run
+`flight_css.py`; do not edit the CSS file by hand. A slide needs a clear path,
+because two that touch cut into each other on screen.
 
 To try a change, run one scene small and with few samples, for example
 `python blender/hero.py test.png 850 610 32`. If you move the slide in

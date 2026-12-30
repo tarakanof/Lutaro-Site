@@ -4,10 +4,12 @@ PY=$1; R=$2; shift 2
 # The scenes run from this folder, so make the caller's relative paths absolute first.
 case $PY in /*) ;; */*) PY=$PWD/$PY ;; esac
 mkdir -p "$R" && R=$(cd "$R" && pwd) && cd "$(dirname "$0")" || exit 1
-want="${*:-hero hero-m og tray bank bank-done bank-slide loupe connect connect-m toast toast-slice objects}"
+want="${*:-hero-base hero-glow hero-lever flight-desktop hero-m-base hero-m-glow hero-m-lever flight-mobile og tray bank bank-done bank-slide loupe connect connect-m toast toast-slice objects}"
 for n in $want; do
   case $n in
-    hero) a="hero.py 5120 3680 96" ;; hero-m) a="hero.py 1755 2100 96 mobile" ;; og) a="hero.py 1200 630 160 og" ;;
+    hero-m-*) a="hero.py 1755 2100 96 mobile ${n#hero-m-}" ;; hero-*) a="hero.py 5120 3680 96 desktop ${n#hero-}" ;;
+    flight-desktop) a="flight_layers.py 7680 96 desktop" ;; flight-mobile) a="flight_layers.py 3510 96 mobile" ;;
+    og) a="hero.py 1200 630 160 og" ;;
     tray) a="tray.py 3800 3800 80" ;;
     bank) a="bank.py 5200 3600 80 base" ;; bank-done) a="bank.py 5200 3600 80 done" ;; bank-slide) a="bank.py 5200 3600 80 slide" ;;
     loupe) a="loupe.py 3000 2450 96" ;;
@@ -17,5 +19,6 @@ for n in $want; do
     *) echo "unknown: $n"; exit 1 ;;
   esac
   set -- $a; s=$1; shift
-  "$PY" "$s" "$R/$n.png" "$@" 2>&1 | grep -E "^(RENDERED|LIP|.*Error)"
+  case $n in flight-*) o=$R/$n ;; *) o=$R/$n.png ;; esac      # flight_layers.py fills a folder
+  "$PY" "$s" "$o" "$@" 2>&1 | grep -E "^(RENDERED|LIP|.*Error)"
 done

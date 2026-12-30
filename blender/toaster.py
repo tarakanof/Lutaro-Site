@@ -1,7 +1,7 @@
 """The camera that thinks it is a toaster. Invented and unbranded on purpose: four numbered slots, a lever, a browning dial."""
-from kit import *
+from kit import *; from flight import SX, TOP
 RED=lin('E8391F'); PAPER=lin('ECEAE3')
-SX=[-8.85,-2.95,2.95,8.85]; TOP=.7+12.8     # slot centres and the height of the deck
+LEVER=4.4                                                  # how far it goes down
 def toaster(T,lever=0.,hot=(2,3)):
     """lever: 0 up, 1 pushed down. hot: slots whose walls glow."""
     BW,BD,BH,B0=26,9.4,13.2,.7
@@ -17,7 +17,7 @@ def toaster(T,lever=0.,hot=(2,3)):
     rbox('seam',BW-.35,BD-.35,.4,2.6,blk,B0+9.0,bev=.05)
     for x in (-9.6,9.6):
         for y in (-2.6,2.6): lathe('leg',[(0,0),(1.0,0),(1.1,.15),(1.05,.9),(0,.9)],blk,T,(x,y,0),n=48)
-    top=B0+12.8; LV=B0+7.9-4.4*lever
+    top=B0+12.8; LV=B0+7.9-LEVER*lever
     glowm=mat('element',(.05,.02,.01,1),rough=.6,emis=(1,.5,.1,1),estr=7)
     warm=mat('warm',(.3,.1,.02,1),rough=.7,emis=(1,.36,.03,1),estr=2.6)
     for i,x in enumerate(SX):
