@@ -22,5 +22,5 @@ gl=bpy.data.materials.new('gl'); gl.use_nodes=True; p=gl.node_tree.nodes['Princi
 R=9.0; r0=2.42; cap=[(r0*i/28,4.55-(R-math.sqrt(R*R-(r0*i/28)**2))) for i in range(29)]; R2=9.0
 ring('lens',cap+[(r0*(28-i)/28,3.5+(R2-math.sqrt(R2*R2-(r0*(28-i)/28)**2))) for i in range(29)],gl)
 sun('key',(.55,.7,-1),2.6,1.2,(1,.96,.93)); area('soft',(-26,-34,40),(0,0,0),30,6000,(1,1,1)); area('rim',(30,26,20),(0,0,0),12,5000,(1,.85,.9))
-camera((-7,-29,52),(-.2,-.6,.2),70,focus=(0,-3,3),fstop=9,roll=6)
+camera((-7,-29,52),(-.2,-.6,.2),70,focus=(0,-3,3),fstop=32,roll=6)
 render(out,W,H,SPP,view='Khronos PBR Neutral',transparent=True,bounces=14)

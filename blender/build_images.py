@@ -19,7 +19,7 @@ art(render('bank',True),'bank')
 # the page lays these over the plain bank, so keep them small and remember where they go (fractions of the bank picture)
 done=render('bank-done',True); W,H=done.size; box=(round(W*.27),round(H*.16),round(W*.44),round(H*.46)); art(done.crop(box),'bank-done'); art(render('bank-slide',True).crop(box),'bank-slide')
 print('bank overlay',[round(v,4) for v in (box[0]/W,box[1]/H,(box[2]-box[0])/W,(box[3]-box[1])/H)])
-art(render('toast'),'toast'); t=render('toast-slice',True); W,H=t.size; b=t.getchannel('A').getbbox(); b=(b[0]-6,b[1]-6,b[2]+6,b[3]+6); art(t.crop(b),'toast-slice'); print('toast overlay',[round(v,4) for v in (b[0]/W,b[1]/H,(b[2]-b[0])/W,(b[3]-b[1])/H)])
+art(render('toast'),'toast'); t=render('toast-slice',True); W,H=t.size; b=t.getchannel('A').getbbox(); p=round(W*6/2560); b=(b[0]-p,b[1]-p,b[2]+p,b[3]+p); art(t.crop(b),'toast-slice'); print('toast overlay',[round(v,4) for v in (b[0]/W,b[1]/H,(b[2]-b[0])/W,(b[3]-b[1])/H)])
 o=render('objects',True); c=o.width//4
 for i,n in enumerate(('cloud','envelope','armchair','padlock','card','magnifier','paint','letterbox')):
     j=o.crop((i%4*c,i//4*c,i%4*c+c,i//4*c+c)); j=trim(j,j.getchannel('A').getbbox()); q=Image.new('RGBA',(max(j.size),)*2); q.paste(j,((q.width-j.width)//2,(q.height-j.height)//2)); art(q.resize((400,400),Image.LANCZOS),'thing-'+n)

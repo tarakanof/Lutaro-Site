@@ -47,9 +47,9 @@ p3=T.matrix_basis@Vector((SX[2],.4,top+(5.6 if mob else 5.0))); slide('tulip-vel
 sun('key',(.62,.8,-1.0),4.1,.7,(1,.94,.85))
 area('soft',(-46,-50,46),(-4,0,8),40,9500,(1,.96,.93)); area('strip',(26,-52,30),(8,0,8),9,9000,(1,1,1),size_y=44)
 area('lensbox',(-26,-46,30),(5,-4,5),12,5000,(1,1,1),size_y=12); area('kick',(34,36,34),(5,0,12),16,8000,(1,.86,.76))
-if view=='desktop': camera((-3,-88,53),(-.6,0,11.0),46,focus=(4,-5,10),fstop=9,shift=(0,.158))
-elif view=='og': camera((-3,-88,46),(-1.2,0,13.2),47.5,focus=(4,-5,10),fstop=9)
-else: camera((-2,-84,62),(2.3,5,10.2),80,focus=(4,-9,10),fstop=11)
+if view=='desktop': camera((-3,-88,53),(-.6,0,11.0),46,focus=(4,-5,10),fstop=32,shift=(0,.158))
+elif view=='og': camera((-3,-88,46),(-1.2,0,13.2),47.5,focus=(4,-5,10),fstop=32)
+else: camera((-2,-84,62),(2.3,5,10.2),80,focus=(4,-9,10),fstop=40)
 R4=os.environ.get('BORDER')
 if R4:
     v=[float(x) for x in R4.split(',')]; q=s.render; q.use_border=q.use_crop_to_border=True; q.border_min_x,q.border_max_x,q.border_min_y,q.border_max_y=v

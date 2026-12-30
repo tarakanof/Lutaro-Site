@@ -20,5 +20,5 @@ for j in range(ny):
         slide(LOOKS[q],T,(x+(-.7 if lift else 0),y+(.5 if lift else 0),4.2 if lift else .02),(math.radians(9) if lift else r.uniform(-.012,.012),math.radians(-13) if lift else r.uniform(-.012,.012),math.radians(-8) if lift else r.uniform(-.018,.018)),glow=.28,trans=.1)
 sun('key',(.6,-.55,-1),4.2,.9,(1,.97,.92)); area('soft',(-34,30,50),(0,0,0),34,9000,(1,1,1)); area('rim',(40,20,22),(0,0,0),14,5000,(.8,.88,1))
 T.rotation_euler=(0,0,math.radians(14))
-camera((-5,-46,62),(.6,-1.2,0),67,focus=(-2,6,1),fstop=9)
+camera((-5,-46,62),(.6,-1.2,0),67,focus=(-2,6,1),fstop=32)
 render(out,W,H,SPP,view='Khronos PBR Neutral',transparent=True)

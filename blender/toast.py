@@ -27,7 +27,7 @@ UP=4.7; Z=empty('toast',(SX[3],.52,TOP+UP-2.6),(math.pi/2,math.radians(-2),0)); 
 o1=spline(loaf(5.15,5.3)); o2=[(x*.925,y*.925) for x,y in o1]
 a=plate('crust',[o1],.86,.2,crust,Z,5); b=plate('crumb',[o2],.93,.06,crumb,Z,3)
 sun('key',(.62,.8,-1.0),4.1,.7,(1,.94,.85)); area('soft',(-46,-50,46),(-4,0,8),40,9500,(1,.96,.93)); area('strip',(26,-52,30),(8,0,8),9,9000,(1,1,1),size_y=44); area('lensbox',(-26,-46,30),(0,-4,5),12,5000,(1,1,1),size_y=12); area('kick',(34,36,34),(5,0,12),16,8000,(1,.86,.76))
-cam=camera((8,-72,44),(1.0,0,10.2),64,focus=(4,-5,12),fstop=9,shift=(-.165,0))
+cam=camera((8,-72,44),(1.0,0,10.2),64,focus=(4,-5,12),fstop=32,shift=(-.165,0))
 s.render.resolution_x=W; s.render.resolution_y=H; bpy.context.view_layer.update()
 f=lambda v:'%.4f %.4f'%(lambda c:(c.x,1-c.y))(world_to_camera_view(s,cam,T.matrix_world@Vector(v)))
 print('LIP',f((SX[3]-2.7,-.1,TOP+.12)),f((SX[3]+2.7,-.1,TOP+.12)),'AT',f((SX[3],.5,TOP+UP)),'DOWN5',f((SX[3],.5,TOP+UP-5)))

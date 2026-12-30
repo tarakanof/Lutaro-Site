@@ -36,7 +36,7 @@ UP=3.8
 ins(0,'meadow',UP,1); ins(2,'coastline',UP,-1.2); ins(4,'october',UP,.8); ins(5,'northern',UP,-.6)
 if layer!='base': hero=ins(1,'blue-hour',UP,.8)
 sun('key',(.5,.8,-1),3.9,.8,(1,.95,.86)); area('soft',(20,-44,42),(CX,0,0),34,7500,(1,.95,.88)); area('rim',(-26,40,26),(CX,0,0),14,8000,(1,.9,.75)); area('strip',(10,-10,46),(CX,0,0),6,5000,(1,.97,.92),size_y=50)
-cam=camera((13,-58,49),(2.2,-1.5,-3.2),50,focus=(X0+P,0,3),fstop=9,roll=10)
+cam=camera((13,-58,49),(2.2,-1.5,-3.2),50,focus=(X0+P,0,3),fstop=32,roll=10)
 if layer=='slide':
     keep={hero,*hero.children}
     for o in s.objects:

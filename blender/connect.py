@@ -39,6 +39,6 @@ for r in (3.3,5.6,7.9): tube('arc',[(r*math.sin(math.radians(a)),0,5.6+r*math.co
 for r in (3.3,5.6,7.9): tube('strut',[(0,0,5.6),(0,0,5.6+r)],.13,wire,S)
 inslot(T,0,'deep-water',4.1,1.2); inslot(T,3,'cape-gold',3.9,-1)
 sun('key',(.6,.8,-1.0),4.0,.8,(1,.95,.88)); area('soft',(-46,-50,46),(-4,0,8),40,10500,(1,.98,.95)); area('strip',(36,-56,34),(20,0,8),9,9000,(1,1,1),size_y=44); area('lensbox',(-6,-50,30),(30,-4,5),12,5000,(1,1,1),size_y=12); area('kick',(34,40,34),(5,0,12),18,9000,(.85,1,.98))
-if mob: camera((-4,-104,84),(2.2,5.5,8.2),84,focus=(5,-4,8),fstop=11)
-else: camera((0,-112,52),(0,0,10.6),42,focus=(10,-4,8),fstop=11,shift=(0,.03))
+if mob: camera((-4,-104,84),(2.2,5.5,8.2),84,focus=(5,-4,8),fstop=40)
+else: camera((0,-112,52),(0,0,10.6),42,focus=(10,-4,8),fstop=40,shift=(0,.03))
 render(out,W,H,SPP,view='Khronos PBR Neutral')
