@@ -1,6 +1,6 @@
 """Direction A, feature section: one slide going into slot 2 of an amber bank. Transparent PNG.
 usage: python section_a.py out.png W H samples"""
-import sys; sys.path.insert(0,__file__.rsplit('/',1)[0])
+import sys, os; sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'))
 from kit import *
 out,W,H,SPP=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4])
 s=reset(); world((1,.86,.62,1),.45)

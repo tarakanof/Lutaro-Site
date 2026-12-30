@@ -1,6 +1,6 @@
 """Direction A, the lantern: the icon is a lamp, and every slide around it throws its own picture on the floor.
 usage: python scene_a.py out.png W H samples [desktop|mobile]"""
-import sys; sys.path.insert(0,__file__.rsplit('/',1)[0])
+import sys, os; sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'))
 from kit import *
 out,W,H,SPP=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]); view=sys.argv[5] if len(sys.argv)>5 else 'desktop'
 s=reset(); world((.01,.012,.02,1),.5)

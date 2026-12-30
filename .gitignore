@@ -2,3 +2,5 @@ node_modules/
 dist/
 .astro/
 .design/
+__pycache__/
+blender/tex/

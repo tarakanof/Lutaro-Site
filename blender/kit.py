@@ -1,7 +1,7 @@
 """Shared modelling kit. 1 Blender unit = 10 mm, so a 35 mm slide mount is 5 x 5."""
 import bpy, math, os, re, random, sys
 from mathutils import Vector, Matrix
-HERE=os.path.dirname(os.path.abspath(__file__)); TEX=os.path.join(HERE,'..','tex')
+HERE=os.path.dirname(os.path.abspath(__file__)); TEX=os.path.join(HERE,'tex')
 LOOKS=['blue-hour','cape-gold','city-amber','coastline','deep-water','dusk-grid','meadow','morning-fog',
  'night-steel','northern','october','quiet-pines','spring-air','tulip-velvet','warm-dust','window-light']
 SPECTRUM=['E94B4B','F5A623','F4D03F','39C26F','2C8DEF','9755E5']
@@ -37,6 +37,30 @@ def mat(name,color=(.8,.8,.8,1),rough=.5,metal=0,bump=0,bscale=40,coat=0,emis=No
             r=n.new('ShaderNodeMapRange'); r.inputs['To Min'].default_value=max(0,rough-rvar); r.inputs['To Max'].default_value=min(1,rough+rvar)
             l.new(t2.outputs['Fac'],r.inputs[0]); l.new(r.outputs[0],p.inputs['Roughness'])
     return m
+def wear(m,under,radius=.12,amount=.5,rough=None,scale=2.2):
+    """rubs paint off convex edges, unevenly, down to `under`"""
+    n=m.node_tree.nodes; l=m.node_tree.links; p=n['Principled BSDF']; g=n.new('ShaderNodeNewGeometry'); b=n.new('ShaderNodeBevel'); b.samples=6; b.inputs[0].default_value=radius
+    d=n.new('ShaderNodeVectorMath'); d.operation='DOT_PRODUCT'; l.new(b.outputs[0],d.inputs[0]); l.new(g.outputs['True Normal'],d.inputs[1])
+    e=n.new('ShaderNodeMapRange'); e.inputs['From Min'].default_value=.995; e.inputs['From Max'].default_value=.86; l.new(d.outputs['Value'],e.inputs[0])
+    c=n.new('ShaderNodeTexCoord'); t=n.new('ShaderNodeTexNoise'); t.inputs['Scale'].default_value=scale; t.inputs['Detail'].default_value=9; t.inputs['Roughness'].default_value=.72; l.new(c.outputs['Object'],t.inputs['Vector'])
+    r=n.new('ShaderNodeMapRange'); r.inputs['From Min'].default_value=.62-.22*amount; r.inputs['From Max'].default_value=.68-.18*amount; l.new(t.outputs['Fac'],r.inputs[0])
+    k=n.new('ShaderNodeMath'); k.operation='MULTIPLY'; l.new(e.outputs[0],k.inputs[0]); l.new(r.outputs[0],k.inputs[1])
+    x=n.new('ShaderNodeMix'); x.data_type='RGBA'; x.inputs[7].default_value=under; i=p.inputs['Base Color']
+    if i.is_linked: l.new(i.links[0].from_socket,x.inputs[6])
+    else: x.inputs[6].default_value=i.default_value
+    l.new(k.outputs[0],x.inputs[0]); l.new(x.outputs[2],i)
+    return m
+def calm_bounce(m,to,gloss=None):
+    """the sweep keeps its colour for the lens but bounces a calmer one, so white things stay white and black things stay black"""
+    n=m.node_tree.nodes; l=m.node_tree.links; p=n['Principled BSDF']; lp=n.new('ShaderNodeLightPath'); own=p.inputs['Base Color'].default_value[:]
+    a=n.new('ShaderNodeMix'); a.data_type='RGBA'; a.inputs[6].default_value=to; a.inputs[7].default_value=gloss or to; l.new(lp.outputs['Is Glossy Ray'],a.inputs[0])
+    x=n.new('ShaderNodeMix'); x.data_type='RGBA'; x.inputs[7].default_value=own; l.new(a.outputs[2],x.inputs[6]); l.new(lp.outputs['Is Camera Ray'],x.inputs[0]); l.new(x.outputs[2],p.inputs['Base Color']); return m
+def sweep(color,to,gloss=None,x=260,back=40):
+    """one painted sheet, floor into wall"""
+    m=calm_bounce(mat('sweep',color,rough=.7,rvar=.08,bump=.05,bscale=14,spec=.2),to,gloss)
+    prof=[(-160,0)]+[(back+190*math.sin(math.radians(a)),190-190*math.cos(math.radians(a))) for a in range(0,91,3)]+[(back+190,400)]
+    me=bpy.data.meshes.new('cyc'); me.from_pydata([(a,y,z) for y,z in prof for a in (-x,x)],[],[(2*i,2*i+1,2*i+3,2*i+2) for i in range(len(prof)-1)]); o=obj('cyc',me,m); smooth(o,60); return o
+def graphite(): return mat('graphite',(.017,.0175,.019,1),rough=.33,rvar=.1,spec=.5,bump=.03,bscale=50)
 def leather(name,color,scale=9,strength=.5):
     m=mat(name,color,rough=.55); n=m.node_tree.nodes; l=m.node_tree.links
     c=n.new('ShaderNodeTexCoord'); v=n.new('ShaderNodeTexVoronoi'); v.feature='SMOOTH_F1'; v.inputs['Scale'].default_value=scale
@@ -175,19 +199,23 @@ def mount_mat(k,tint=(1,1,1,1),blank=False):
     mp.inputs['Scale'].default_value=(.2,.2,.2); mp.inputs['Location'].default_value=(.5,.5,0); l.new(c.outputs['Object'],mp.inputs[0]); l.new(mp.outputs[0],t.inputs[0])
     mx=n.new('ShaderNodeMix'); mx.data_type='RGBA'; mx.blend_type='MULTIPLY'; mx.inputs[0].default_value=1; mx.inputs[7].default_value=tint
     l.new(t.outputs[0],mx.inputs[6]); l.new(mx.outputs[2],n['Principled BSDF'].inputs['Base Color']); _cache[key]=m; return m
-_mesh={}
+_mesh={}; _rnd=random.Random(11)
+def warp(o,bow,tw):
+    for v in o.data.vertices: x,y,_=v.co; v.co.z+=bow*(x*x-3)+tw*x*y
 def slide(k,parent=None,loc=(0,0,0),rot=(0,0,0),tint=(1,1,1,1),thick=.22,**film):
     """Mounted slide in local xy, facing +z."""
     e=empty('slide-'+k,loc,rot)
     if parent: e.parent=parent
+    r=_rnd; bow,tw=r.uniform(-.013,.013),r.uniform(-.006,.006)   # card never stays flat
     if thick not in _mesh:
         o=plate('mount',[rrect(5,5,.28),rrect(3.52,2.36,.1,4)],thick,.045,None); _mesh[thick]=o.data; mod=[(x.type) for x in o.modifiers]; bpy.data.objects.remove(o)
-        me=bpy.data.meshes.new('film'); me.from_pydata([(-1.79,-1.2,0),(1.79,-1.2,0),(1.79,1.2,0),(-1.79,1.2,0)],[],[(0,1,2,3)])
-        u=me.uv_layers.new(); 
-        for i,q in enumerate(((0,0),(1,0),(1,1),(0,1))): u.data[i].uv=q
+        me=bpy.data.meshes.new('film'); G=9; me.from_pydata([(-1.79+3.58*i/(G-1),-1.2+2.4*j/(G-1),0) for j in range(G) for i in range(G)],[],[(j*G+i,j*G+i+1,j*G+G+i+1,j*G+G+i) for j in range(G-1) for i in range(G-1)])
+        u=me.uv_layers.new()
+        for q in me.loops: a=me.vertices[q.vertex_index].co; u.data[q.index].uv=((a.x+1.79)/3.58,(a.y+1.2)/2.4)
+        for q in me.polygons: q.use_smooth=True
         _mesh['film']=me
-    o=link(bpy.data.objects.new('mount',_mesh[thick].copy())); o.data.materials.clear(); o.data.materials.append(mount_mat(k,tint)); o.parent=e; smooth(o)
-    f=link(bpy.data.objects.new('film',_mesh['film'].copy())); f.data.materials.clear(); f.data.materials.append(film_mat(k,**film)); f.parent=e; f.location=(0,0,thick*.12)
+    o=link(bpy.data.objects.new('mount',_mesh[thick].copy())); o.data.materials.clear(); o.data.materials.append(mount_mat(k,tint)); o.parent=e; warp(o,bow,tw); smooth(o)
+    f=link(bpy.data.objects.new('film',_mesh['film'].copy())); f.data.materials.clear(); f.data.materials.append(film_mat(k,**film)); f.parent=e; warp(f,bow+r.uniform(-.006,.012),tw); f.location=(0,0,thick*.12)
     return e
 # ---------- light, camera, render
 def aim(o,target):

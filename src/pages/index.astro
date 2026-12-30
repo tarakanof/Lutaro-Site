@@ -1,101 +1,543 @@
 ---
 import Base from '../layouts/Base.astro';
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+import Pic from '../components/Pic.astro';
+import Ghost from '../components/Ghost.astro';
+import { catalogView } from '../lib/camera-catalog.mjs';
+import { APP_ID, APP_STORE_URL, SUPPORT_EMAIL, base } from '../lib/site.mjs';
+import { PHONE, srcset } from '../lib/pictures';
+import artifact from '../data/camera-support-catalog.json';
+
+import hero from '../assets/home/hero.webp';
+import heroPhone from '../assets/home/hero-m.webp';
+import tray from '../assets/home/tray.webp';
+import grid from '../assets/home/ui-grid.webp';
+import list from '../assets/home/ui-list.webp';
+import bank from '../assets/home/bank.webp';
+import bankDone from '../assets/home/bank-done.webp';
+import bankSlide from '../assets/home/bank-slide.webp';
+import whiteBalance from '../assets/home/ui-white-balance.webp';
+import blue from '../assets/home/ui-depth-blue.webp';
+import cyan from '../assets/home/ui-depth-cyan.webp';
+import magenta from '../assets/home/ui-depth-magenta.webp';
+import yellow from '../assets/home/ui-depth-yellow.webp';
+import slots from '../assets/home/ui-slots.webp';
+import loupe from '../assets/home/loupe.webp';
+import ipad from '../assets/home/ipad.webp';
+import iphone from '../assets/home/iphone.webp';
+import connect from '../assets/home/connect.webp';
+import connectPhone from '../assets/home/connect-m.webp';
+import cloud from '../assets/home/thing-cloud.webp';
+import envelope from '../assets/home/thing-envelope.webp';
+import armchair from '../assets/home/thing-armchair.webp';
+import padlock from '../assets/home/thing-padlock.webp';
+import card from '../assets/home/thing-card.webp';
+import magnifier from '../assets/home/thing-magnifier.webp';
+import paint from '../assets/home/thing-paint.webp';
+import letterbox from '../assets/home/thing-letterbox.webp';
+import toast from '../assets/home/toast.webp';
+import toastSlice from '../assets/home/toast-slice.webp';
+
+const title = 'Lutaro: Sony Picture Profile & Creative Look App';
+const description =
+  'Keep your Sony Picture Profiles and Creative Looks in one library on iPhone and iPad, and write them to your camera over Wi-Fi or USB.';
+
+// The camera names come from the reviewed catalog, so this page and
+// /compatibility/ cannot disagree. "Full" is the level that takes a whole look.
+const view = catalogView(artifact);
+const tested = view.cameras.map((camera) => camera.marketingName);
+const family = (name: string) => (name.startsWith('α') ? 0 : name.startsWith('FX') ? 1 : name.startsWith('ZV') ? 2 : 3);
+const expected = view.documented
+  .filter((camera) => camera.pictureProfile === 'Full')
+  .map((camera) => camera.marketingName)
+  .sort((a, b) => family(a) - family(b) || a.localeCompare(b, 'en', { numeric: true }));
+if (tested.length !== 1 || expected.length !== 15) {
+  throw new Error(`Home page copy says 1 tested and 15 expected cameras; the catalog has ${tested.length} and ${expected.length}`);
+}
+const and = (names: string[]) => `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+
+const heroArt = { src: hero, widths: [1100, 1440, 1920, 2560], sizes: '(max-width: 1734px) 100vw, 1734px' };
+const heroArtPhone = { src: heroPhone, widths: [780, 1170], sizes: '100vw' };
+const heroQuality = 74; // the preload and the picture must ask for the same files
+const preload = [
+  { media: PHONE, sizes: heroArtPhone.sizes, set: (await srcset(heroArtPhone, 'avif', heroQuality)).set },
+  { media: '(min-width: 700.02px)', sizes: heroArt.sizes, set: (await srcset(heroArt, 'avif', heroQuality)).set },
+];
+
+const things = [
+  { art: armchair, name: 'Edit from the sofa', text: 'No camera needed. Fix tomorrow’s look tonight and write it in the morning.' },
+  { art: cloud, name: 'Sync, if you want it', text: 'Turn on iCloud and the library is on your iPhone and iPad. Leave it off and it stays where it is.' },
+  { art: magnifier, name: 'Find it again', text: 'Search, tags, favorites and filters work across Picture Profiles and Creative Looks.' },
+  { art: envelope, name: 'Pass one on', text: 'A look is a small file. Share it the way you share anything else.' },
+  { art: paint, name: 'Six colors, one at a time', text: 'Red, green, blue, cyan, magenta and yellow each have their own depth slider.' },
+  { art: padlock, name: 'Nobody is counting', text: 'No accounts, no analytics, no ads. Nothing is sent to us unless you choose to send it.' },
+  { art: card, name: '27 MB', text: 'Smaller than one RAW file from an α6700. You have room.' },
+  { art: letterbox, name: 'A person reads the mail', text: 'One developer makes Lutaro and answers', mail: true },
+];
+
+const app = {
+  '@context': 'https://schema.org',
+  '@type': 'MobileApplication',
+  name: 'Lutaro',
+  description,
+  url: new URL(`${base}/`, Astro.site).href,
+  image: new URL(`${base}/og.jpg`, Astro.site).href,
+  installUrl: APP_STORE_URL,
+  applicationCategory: 'PhotographyApplication',
+  operatingSystem: 'iOS 18.0 or later, iPadOS 18.0 or later',
+  fileSize: '27MB',
+  inLanguage: 'en',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+};
 ---
-<Base
-  title="Lutaro - Sony Picture Profile & Creative Look manager for iPhone, iPad, and Mac"
-  description="Lutaro is a native iPhone, iPad, and Mac app for managing Sony camera Picture Profiles and Creative Looks: build a reusable library of looks and write them to your camera over Wi-Fi or USB."
->
+<Base title={title} description={description} tone="red" home>
+  <Fragment slot="head">
+    <meta name="apple-itunes-app" content={`app-id=${APP_ID}`} />
+    {preload.map((p) => <link rel="preload" as="image" type="image/avif" media={p.media} imagesrcset={p.set} imagesizes={p.sizes} fetchpriority="high" />)}
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(app)} />
+  </Fragment>
+
   <section class="hero">
-    <h1>Your Picture Profiles, finally a library.</h1>
-    <p class="tagline">
-      Lutaro is a native iPhone, iPad, and Mac app for Sony cameras. Build a
-      reusable library of Picture Profiles and Creative Looks, organize them
-      with tags, and write them to your camera's slots over Wi-Fi or USB.
-    </p>
-    <div class="cta">
-      <a class="button primary" href="https://apps.apple.com/app/lutaro/id6799778506">Download on the App&nbsp;Store</a>
-      <a class="button" href={`${base}/setup/`}>Camera setup guide</a>
-      <a class="button" href={`${base}/format/`}>Create a profile file</a>
-      <a class="button" href={`${base}/compatibility/`}>Camera compatibility</a>
-      <a class="button" href={`${base}/support/`}>Support</a>
+    <Pic {...heroArt} mobile={heroArtPhone} quality={heroQuality} eager class="scene"
+      alt="A long white box of slides, its front the Lutaro icon. Slides hop out of it and drop into a red camera with four numbered slots on top, like bread into a toaster." />
+    <div class="wrap pitch">
+      <h1><span>Every look <br class="s" />you’ve made, </span><span>ready for your <br class="s" />Sony camera.</span></h1>
+      <p class="say">The camera has a handful of slots. Lutaro keeps all the rest, and drops in the one you want today.</p>
+      <div class="buy">
+        <a class="get" href={APP_STORE_URL}><img src={`${base}/app-store-black.svg`} alt="Download on the App Store" width="168" height="56" /></a>
+        <p class="req">Free for iPhone and iPad.<br />Requires iOS 18 or later.</p>
+      </div>
     </div>
   </section>
 
-  <section class="features">
-    <div class="feature">
-      <h3>A real library</h3>
-      <p>
-        Every look you build is a profile you keep: named, tagged, and easy to
-        search, with a preview. No more copying settings from a notes app.
-      </p>
-    </div>
-    <div class="feature">
-      <h3>Writes to the camera</h3>
-      <p>
-        Connect over Wi-Fi or a USB cable and write any profile to a PP slot -
-        the same protocol Sony's own software uses. Your camera's current PP
-        selection stays untouched.
-        <a href={`${base}/compatibility/`}>See which cameras are reviewed</a>.
-      </p>
-    </div>
-    <div class="feature">
-      <h3>iPhone, iPad &amp; Mac</h3>
-      <p>
-        A native app on every platform. Your library can sync through your own
-        iCloud, or stay on one device.
-      </p>
-    </div>
-    <div class="feature">
-      <h3>Private by design</h3>
-      <p>
-        No accounts, no analytics, no servers. Nothing you do in Lutaro leaves
-        your device. <a href={`${base}/privacy/`}>Read the policy</a> - it is
-        short.
-      </p>
+  <section class="library cut-up">
+    <Ghost kind="film" />
+    <div class="wrap">
+      <div class="copy">
+        <h2>Room for the ones you can’t delete.</h2>
+        <p class="say">Picture Profiles and Creative Looks live together here. Tag them, star them, and give each one a photo of yours so you know it on sight.</p>
+      </div>
+      <Pic src={tray} widths={[700, 1100, 1449]} sizes="(max-width: 700px) 118vw, min(61vw, 860px)" class="tray"
+        alt="A blue tray of mounted slides, one for each look. A few places are still empty." />
+      <Pic src={grid} widths={[560, 840, 1206]} sizes="(max-width: 700px) 82vw, min(34vw, 470px)" class="phone"
+        alt="The library in grid view: Blue Hour, Cape Gold, City Amber, Coastline and more, each with its sample photo, tags and a favorite star." />
+      <figure class="panel">
+        <Pic src={list} widths={[560, 840, 1186]} sizes="(max-width: 700px) 92vw, min(41vw, 570px)"
+          alt="The same looks as a plain list, with tags and favorite stars." />
+        <figcaption>Flip through big cards, a grid or a plain list. Search finds the one you half remember.</figcaption>
+      </figure>
     </div>
   </section>
 
-  <style>
-    .hero { padding: 1.5rem 0 1rem; }
-    .hero h1 {
-      font-size: 2.4rem;
-      letter-spacing: -0.02em;
-      margin: 0 0 0.8rem;
-    }
-    .tagline {
-      font-size: 1.15rem;
-      color: var(--text-secondary);
-      max-width: 38rem;
-      margin: 0 0 1.6rem;
-    }
-    .cta { display: flex; gap: 0.8rem; flex-wrap: wrap; }
-    .button {
-      display: inline-block;
-      padding: 0.55rem 1.1rem;
-      border-radius: 980px;
-      border: 1px solid var(--border);
-      text-decoration: none;
-      color: var(--text);
-      font-size: 0.95em;
-    }
-    .button.primary {
-      background: var(--link);
-      border-color: var(--link);
-      color: #fff;
-    }
-    .features {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-      gap: 0.9rem;
-      margin-top: 2.5rem;
-    }
-    .feature {
-      background: var(--surface);
-      border-radius: 12px;
-      padding: 1.1rem 1.2rem;
-    }
-    .feature h3 { margin: 0 0 0.4rem; }
-    .feature p { margin: 0; font-size: 0.95em; color: var(--text-secondary); }
-  </style>
+  <section class="slot cut-down">
+    <Ghost kind="dial" />
+    <div class="wrap">
+      <h2><span>Drop it in slot&nbsp;2. </span><span>Or 4, <span class="hold">we don’t mind.</span></span></h2>
+    </div>
+    <div class="bank" role="img" aria-label="A long amber console with numbered slots. A slide called Blue Hour drops into slot 2 and its lamp turns green.">
+      <Pic src={bank} widths={[900, 1500, 2100, 2600]} sizes="(max-width: 700px) 230vw, (max-width: 1000px) 140vw, 104vw" alt="" />
+      <Pic src={bankDone} widths={[442]} sizes="17vw" class="done" alt="" />
+      <div class="lip"><Pic src={bankSlide} widths={[442]} sizes="17vw" class="dropping" alt="" /></div>
+    </div>
+    <div class="wrap">
+      <p class="say">Pick a look, pick a slot, write it. Gamma, knee, color depth and detail go over together. The camera menu can have the evening off.</p>
+    </div>
+  </section>
+
+  <section class="editor cut-up">
+    <Ghost kind="gamma" />
+    <div class="wrap">
+      <h2>The whole menu, big enough for thumbs.</h2>
+      <p class="say">Every Picture Profile setting is here: gamma, black level, black gamma, knee, color mode, saturation, phase, depth and detail.</p>
+      <div class="desk">
+        <Pic src={blue} widths={[560, 1090]} sizes="(max-width: 700px) 78vw, 30vw" class="strip s1" alt="Color depth slider for blue, set to +2." />
+        <Pic src={cyan} widths={[560, 1090]} sizes="(max-width: 700px) 78vw, 30vw" class="strip s2" alt="Color depth slider for cyan, set to +2." />
+        <Pic src={whiteBalance} widths={[720, 1108]} sizes="(max-width: 700px) 92vw, min(46vw, 640px)" class="pad"
+          alt="The white balance editor: a temperature slider at 7800 K above a large square of color, amber to blue across and green to magenta down, with the handle at A3.5." />
+        <Pic src={magenta} widths={[560, 1090]} sizes="(max-width: 700px) 78vw, 30vw" class="strip s3" alt="Color depth slider for magenta, set to -1." />
+        <Pic src={yellow} widths={[560, 1090]} sizes="(max-width: 700px) 78vw, 30vw" class="strip s4" alt="Color depth slider for yellow, set to -4." />
+      </div>
+      <p class="aside">White balance is saved with the look: 2500 to 9900&nbsp;K, then a nudge toward amber or blue, green or magenta.</p>
+    </div>
+  </section>
+
+  <section class="read cut-down">
+    <Ghost kind="iris" />
+    <div class="wrap">
+      <Pic src={slots} widths={[640, 960, 1320]} sizes="(max-width: 700px) 92vw, min(46vw, 590px)" class="slots"
+        alt="Slots read from an α6700. PP3 is active and matches a look in the library, PP4 matches another, and the rest are marked new." />
+      <div class="side">
+        <h2>Find out what you left in there.</h2>
+        <p class="say">Connect the camera and Lutaro reads the looks already on it. Each slot shows its closest match in your library, and what differs. Keep the good ones.</p>
+        <figure class="panel">
+          <Pic src={loupe} widths={[600, 900, 1368]} sizes="(max-width: 1000px) 90vw, min(44vw, 580px)" alt="A loupe on a pink light box, standing on one of six slides." />
+          <figcaption><strong>Eight to start you off.</strong> The app comes with eight free profiles by <a href="https://www.veresdenialex.com/">Veres Deni Alex</a>. Slots 3 and 4 in the picture hold two of them.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="devices cut-up">
+    <div class="wrap">
+      <div class="lead">
+        <h2>iPad gets the big table.</h2>
+        <p class="say">Sidebar, library and editor, side by side. The iPhone does the same work, one screen at a time.</p>
+      </div>
+      <div class="pair">
+        <Pic src={ipad} widths={[720, 1100, 1500, 2000]} quality={66} sizes="(max-width: 700px) 92vw, min(69vw, 970px)" class="ipad"
+          alt="Lutaro on iPad: the sidebar with tags, the library grid, and the editor open on Coastline." />
+        <Pic src={iphone} widths={[360, 540, 760]} quality={66} sizes="(max-width: 700px) 54vw, min(18vw, 250px)" class="iphone"
+          alt="Lutaro on iPhone: the editor open on Cape Gold." />
+      </div>
+      <p class="aside"><span class="big">Drawn to scale. </span>Guess which one fits in the camera bag.</p>
+    </div>
+  </section>
+
+  <section class="connect cut-down">
+    <div class="wrap"><h2>Plug it in. Or don’t.</h2></div>
+    <Pic src={connect} quality={80} widths={[1100, 1600, 2200, 2560]} sizes="100vw" class="scene"
+      mobile={{ src: connectPhone, widths: [780, 1170], sizes: '100vw' }}
+      alt="A coiled yellow USB-C cable, a white router with two antennas, and the red camera with a signal bent out of wire standing in slot 2." />
+    <div class="ways">
+      <p><strong>A cable.</strong> Straight into an iPhone or iPad with <span class="hold">USB-C</span>. No network and no password.</p>
+      <p><strong>Your Wi-Fi.</strong> Camera and phone on the same network. The cable stays in the bag.</p>
+      <p><strong>Nothing at all.</strong> Out in a field, Bluetooth asks the camera to start its own hotspot. The work then runs over Wi-Fi.</p>
+    </div>
+    <p class="wrap more"><a href={`${base}/setup/`}>Every camera setting you need, menu path by menu path</a></p>
+  </section>
+
+  <section class="cameras cut-up">
+    <Ghost kind="scale" />
+    <div class="wrap">
+      <h2>We’ve tried it on one camera.</h2>
+      <p class="model">{tested[0]}</p>
+      <div class="rest">
+        <p class="say">Fifteen more should work, going by Sony’s own documentation. We just haven’t had them on the desk.</p>
+        <ul>{expected.map((name) => <li>{name}</li>)}</ul>
+      </div>
+      <p class="more"><a href={`${base}/compatibility/`}>The full table, by cable and Wi-Fi</a></p>
+    </div>
+  </section>
+
+  <section class="things cut-down">
+    <div class="wrap">
+      <h2>Also in the box.</h2>
+      <ul>
+        {things.map((thing) => (
+          <li>
+            <Pic src={thing.art} widths={[128, 256, 400]} quality={66} sizes="(max-width: 700px) 84px, 128px" alt="" />
+            <div>
+              <h3>{thing.name}</h3>
+              <p>{thing.text}{thing.mail && <Fragment> <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.</Fragment>}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="faq cut-up">
+    <Ghost kind="finder" />
+    <div class="wrap">
+      <h2>Things people ask before they plug it in.</h2>
+      <div class="answers">
+        <details open>
+          <summary>Which Sony cameras work?</summary>
+          <p>We have tested the {tested[0]}. Going by Sony’s documentation, these should work too: {and(expected.map((name) => name.replaceAll(' ', '\u00a0')))}. The <a href={`${base}/compatibility/`}>camera table</a> has the details, including the bodies that can only switch slots.</p>
+        </details>
+        <details>
+          <summary>Can I transfer settings from one Sony camera to another?</summary>
+          <p>Looks, yes. Read them from the first camera into your library, then write them to the second. Sony’s own settings file does more than looks, but it will not load on a different model. Bodies differ, so take a test shot before the wedding.</p>
+        </details>
+        <details>
+          <summary>What is the difference between a Picture Profile and a Creative Look?</summary>
+          <p>Sony designed Picture Profiles mainly for movies and Creative Looks mainly for stills, though the camera lets you use either for both. A Picture Profile works on gamma, knee, color mode and color depth. A Creative Look starts from one of Sony’s presets and adjusts things like contrast, shadows, fade and clarity. The camera uses one at a time: with a Picture Profile on, Creative Look is locked.</p>
+        </details>
+        <details>
+          <summary>Do they affect RAW files?</summary>
+          <p>Mostly they shape the JPEG, the HEIF and the movie. Sony describes RAW as a format the camera does no digital processing on. A RAW converter may still read some of the shooting settings, but Sony says black level, black gamma, knee and color depth are not carried over. One catch: changing the gamma also changes the ISO range you can pick, so it can affect how you expose.</p>
+        </details>
+        <details>
+          <summary>Why is Picture Profile greyed out on my camera?</summary>
+          <p>Look at Log Shooting first. On the α6700, setting it to On (Flexible ISO) locks Picture Profile to Off. If it is Creative Look that is greyed out, a Picture Profile is probably on. Set it to Off and Creative Look comes back.</p>
+        </details>
+        <details>
+          <summary>What does it cost?</summary>
+          <p>Nothing. It is free on the App Store, and there are no ads in it.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="last cut-down">
+    <div class="stage" role="img" aria-label="The red camera again, slides in slots 1 to 3. A slice of toast with the Lutaro alpha burnt into it pops out of slot 4.">
+      <Pic src={toast} quality={76} widths={[1100, 1600, 2200, 2560]} sizes="(max-width: 700px) 190vw, (max-width: 1000px) 120vw, 100vw" alt="" />
+      <div class="lip"><Pic src={toastSlice} widths={[335]} sizes="13vw" class="popping" alt="" /></div>
+    </div>
+    <div class="wrap">
+      <h2>Please don’t put bread in slot&nbsp;4.</h2>
+      <p class="say">Looks only. <br />The rest is up to you.</p>
+      <div class="buy">
+        <a class="get" href={APP_STORE_URL}><img src={`${base}/app-store-black.svg`} alt="Download on the App Store" width="168" height="56" /></a>
+        <p class="req">Free for iPhone and iPad.<br />Requires iOS 18 or later.</p>
+      </div>
+    </div>
+  </section>
 </Base>
+
+<style>
+  section { position: relative; overflow: clip; background: var(--bg); color: var(--ink); }
+  section > .wrap { position: relative; z-index: 2; }
+  /* each section lies on top of the one before, with a slanted edge */
+  .cut-up, .cut-down { margin-top: calc(-1 * var(--cut)); padding: calc(var(--cut) + clamp(64px, 6.4vw, 104px)) 0 calc(var(--cut) + clamp(60px, 6.4vw, 104px)); }
+  .cut-up { clip-path: polygon(0 var(--cut), 100% 0, 100% 100%, 0 100%); }
+  .cut-down { clip-path: polygon(0 0, 100% var(--cut), 100% 100%, 0 100%); }
+  h1, h2 { margin: 0; font-weight: 800; letter-spacing: -.048em; line-height: .98; }
+  h1 { font-size: clamp(44px, 5.5vw, 88px); }
+  h2 { font-size: clamp(44px, 5.1vw, 78px); color: var(--head); text-wrap: balance; }
+  .say { margin: 16px 0 0; font-size: clamp(22px, 2.15vw, 31px); font-weight: 300; line-height: 1.26; letter-spacing: -.03em; text-wrap: pretty; }
+  .aside { font-size: clamp(17px, 1.35vw, 20px); font-weight: 600; line-height: 1.36; letter-spacing: -.02em; text-wrap: balance; }
+  .get { display: inline-block; line-height: 0; color: #fff; }
+  .get img { width: 168px; height: 56px; }
+  .buy { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; margin-top: 24px; }
+  .req { margin: 0; font-size: 16px; font-weight: 500; line-height: 1.45; letter-spacing: -.01em; }
+  .more a { color: inherit; font-size: clamp(18px, 1.5vw, 21px); font-weight: 650; letter-spacing: -.02em; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+  .more a:hover { text-decoration-thickness: 4px; }
+  .hold { white-space: nowrap; }
+  figure { margin: 0; }
+  br.s { display: none; }
+  .panel :global(img) { width: 100%; height: auto; }
+
+  /* ---- hero */
+  .hero { --bg: #d92509; --ink: #fff; height: min(74.4vw, 1290px); }
+  .hero :global(.scene img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
+  .pitch { padding-top: clamp(92px, 7.6vw, 128px); }
+  h1 span { display: block; }
+  .pitch .say { max-width: 20.5em; font-weight: 400; }
+
+  /* ---- library */
+  .library { --bg: #1746d6; --deep: #0f33a8; --ink: #d5e1ff; --head: #fff; --ghost: #1f51e8; padding-bottom: 0; }
+  .library .wrap { container-type: inline-size; height: calc(min(1280px, 100vw - 2 * var(--gut)) * .93 + 40px); }
+  .library :global(.ghost) { width: 2300px; left: -160px; top: 46%; transform: rotate(-13deg); }
+  .library .copy { width: 45cqw; }
+  .library h2 { width: 50cqw; }
+  .library :global(.tray) { position: absolute; left: 53cqw; top: -5cqw; width: 66cqw; }
+  .library :global(.tray img) { width: 100%; height: auto; filter: drop-shadow(0 44px 34px rgba(3, 14, 70, .5)); max-width: none; }
+  .library :global(.phone) { position: absolute; left: 58cqw; top: 36cqw; width: 36cqw; transform: rotate(12deg); }
+  .library :global(.phone img) { width: 100%; height: auto; border-radius: 4cqw 4cqw 0 0; box-shadow: 0 40px 70px -10px rgba(2, 10, 60, .65); }
+  .library .panel { position: absolute; left: calc(-1 * max(var(--gut), (100vw - 1280px) / 2)); bottom: calc(var(--cut) + 5cqw); width: calc(max(var(--gut), (100vw - 1280px) / 2) + 46cqw); padding: 36px 3.4cqw 30px max(var(--gut), (100vw - 1280px) / 2); background: var(--deep); border-radius: 0 32px 32px 0; }
+  .library .panel :global(img) { border-radius: 14px; }
+  .library figcaption { margin-top: 20px; color: #cfdcff; font-size: clamp(16px, 1.3vw, 19px); font-weight: 600; line-height: 1.34; letter-spacing: -.02em; }
+
+  /* ---- slot */
+  .slot { --bg: #f6b02c; --ink: #461e00; --head: #7c3000; --ghost: #efa61c; padding-bottom: calc(var(--cut) + 56px); }
+  .slot :global(.ghost) { width: 900px; left: calc(50vw - 880px); top: 40px; }
+  .slot h2 { margin-left: 45%; }
+  .slot h2 > span { display: block; }
+  .bank { position: relative; z-index: 1; width: 104vw; aspect-ratio: 2600 / 1800; margin: calc(-1 * clamp(20px, 5.2vw, 100px)) 0 -21.5vw -2vw; pointer-events: none; }
+  .bank > :global(picture:first-child img) { width: 100%; max-width: none; height: auto; filter: drop-shadow(0 50px 40px rgba(120, 62, 0, .38)); }
+  .bank :global(.done), .bank .lip { position: absolute; left: 27%; top: 16%; width: 17%; height: 30%; }
+  .bank :global(.done img), .bank :global(.dropping img) { width: 100%; height: 100%; max-width: none; }
+  .bank .lip { display: none; clip-path: polygon(-60% -200%, 160% -200%, 160% 77.7%, -60% 23.2%); }
+  .slot .say { max-width: 12.4em; font-weight: 400; }
+
+  /* ---- editor */
+  .editor { --bg: #07513a; --ink: #c4f2d9; --head: #7df2b4; --ghost: #0b5e44; text-align: center; }
+  .editor :global(.ghost) { width: min(1250px, 96vw); left: calc(50% - min(625px, 48vw)); top: 180px; }
+  .editor h2 { max-width: 11em; margin-inline: auto; }
+  .editor .say { max-width: 25em; margin-inline: auto; }
+  .desk { position: relative; width: 100vw; margin: clamp(40px, 4.4vw, 70px) 0 0 calc(50% - 50vw); display: grid; justify-items: center; }
+  .desk :global(.pad) { width: min(43vw, 680px); }
+  .desk :global(.pad img) { width: 100%; height: auto; border-radius: min(3.4vw, 48px); box-shadow: 0 60px 90px -30px rgba(0, 20, 12, .8); }
+  .desk :global(.strip) { position: absolute; width: min(25.4vw, 480px); transform: rotate(-6deg); }
+  .desk :global(.strip img) { width: 100%; height: auto; border-radius: min(1.6vw, 24px); box-shadow: 0 30px 50px -18px rgba(0, 20, 12, .75); }
+  .desk :global(.s1) { right: calc(50% + min(21.5vw, 340px) + 1.2vw); top: 13%; }
+  .desk :global(.s2) { right: calc(50% + min(21.5vw, 340px) + 2.4vw); top: 47%; }
+  .desk :global(.s3) { left: calc(50% + min(21.5vw, 340px) + 2.4vw); top: 30%; }
+  .desk :global(.s4) { left: calc(50% + min(21.5vw, 340px) + 1.2vw); top: 64%; }
+  .editor .aside { max-width: 31em; margin: clamp(34px, 3.4vw, 54px) auto 0; color: #a9ebc9; }
+
+  /* ---- read */
+  .read { --bg: #ffa1bf; --deep: #f47fa6; --ink: #6b0c33; --head: #92083e; --ghost: #ff94b6; padding-bottom: 0; }
+  .read :global(.ghost) { width: min(1100px, 90vw); right: -300px; top: -60px; }
+  .read .wrap { display: grid; grid-template-columns: minmax(0, 51fr) minmax(0, 44fr); gap: 5%; }
+  .read :global(.slots) { align-self: end; }
+  .read :global(.slots img) { width: 100%; height: auto; border-radius: 40px 40px 0 0; box-shadow: 0 40px 80px -20px rgba(120, 8, 54, .55); }
+  .side { padding-bottom: calc(var(--cut) + 90px); }
+  .read .panel { margin: clamp(90px, 9vw, 140px) calc(-1 * max(var(--gut), (100vw - 1280px) / 2)) 0 0; padding: 0 max(var(--gut), (100vw - 1280px) / 2) 34px 40px; background: var(--deep); border-radius: 32px 0 0 32px; }
+  .read .panel :global(picture) { display: block; margin: 0 -18px 0 -26px; translate: 0 -64px; margin-bottom: -44px; }
+  .read .panel :global(img) { filter: drop-shadow(0 34px 26px rgba(120, 8, 54, .42)); }
+  .read figcaption { font-size: clamp(17px, 1.35vw, 20px); line-height: 1.4; letter-spacing: -.018em; color: #42021d; text-wrap: pretty; }
+  .read figcaption a { color: inherit; font-weight: 650; text-underline-offset: 3px; }
+
+  /* ---- devices: the quiet one */
+  .devices { --bg: #e6eaef; --ink: #434d5c; --head: #1b2230; }
+  .lead { display: grid; grid-template-columns: 1fr 1fr; gap: 6%; align-items: end; }
+  .lead .say { margin: 0; }
+  .pair { display: flex; align-items: flex-end; justify-content: space-between; margin-top: clamp(44px, 5vw, 76px); }
+  .pair :global(.ipad) { width: 75.8%; }
+  .pair :global(.iphone) { width: 19.4%; }
+  .pair :global(img) { width: 100%; height: auto; }
+  .devices .aside { margin: 30px 0 0; text-align: right; color: #5a6577; }
+
+  /* ---- connect */
+  .connect { --bg: #09bfb4; --ink: #02302e; --head: #02302e; padding-bottom: calc(var(--cut) + 72px); background: linear-gradient(#08b2a8 30%, #09c1b6 70%); }
+  .connect :global(.scene img) { width: 100%; height: auto; margin-top: -8vw; -webkit-mask-image: linear-gradient(transparent 4%, #000 20%, #000 80%, transparent 98%); mask-image: linear-gradient(transparent 4%, #000 20%, #000 80%, transparent 98%); }
+  .ways { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(3, 1fr); margin-top: -10.4vw; }
+  .ways p { width: min(17em, 82%); margin: 0 auto; font-size: clamp(16px, 1.45vw, 21px); line-height: 1.38; letter-spacing: -.02em; }
+  .ways strong { display: block; font-size: 1.45em; font-weight: 750; line-height: 1.2; letter-spacing: -.035em; }
+  .connect .more { margin-top: clamp(34px, 3.6vw, 56px); margin-bottom: 0; text-align: center; }
+
+  /* ---- cameras */
+  .cameras { --bg: #cfe53a; --ink: #37420a; --head: #28300a; --ghost: #c2d927; }
+  .cameras :global(.ghost) { width: 2300px; left: -90px; top: 21%; transform: rotate(-6deg); }
+  .cameras .model { margin: .02em 0 0 -.05em; font-size: min(27vw, 390px); font-weight: 800; line-height: .92; letter-spacing: -.065em; color: #28300a; }
+  .rest { display: grid; grid-template-columns: 5fr 8fr; gap: 6%; align-items: start; margin-top: 34px; }
+  .rest .say { margin: 0; font-weight: 400; }
+  .rest ul { display: flex; flex-wrap: wrap; gap: .1em .62em; margin: 0; padding: 0; list-style: none; font-size: clamp(28px, 3.3vw, 48px); font-weight: 700; line-height: 1.16; letter-spacing: -.045em; }
+  .rest li { white-space: nowrap; }
+  .cameras .more { margin: 40px 0 0; }
+
+  /* ---- things */
+  .things { --bg: #15161d; --ink: #c9ccd8; --head: #ff6a4d; }
+  .things ul { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(26px, 2.8vw, 44px) 7%; margin: clamp(38px, 4vw, 62px) 0 0; padding: 0; list-style: none; }
+  .things li { display: grid; grid-template-columns: 116px 1fr; gap: 26px; align-items: center; }
+  .things :global(img) { width: 116px; height: 116px; }
+  .things h3 { margin: 0; color: #fff; font-size: clamp(21px, 1.7vw, 25px); font-weight: 700; letter-spacing: -.035em; }
+  .things li p { margin: 5px 0 0; font-size: 17px; line-height: 1.44; letter-spacing: -.012em; text-wrap: pretty; }
+  .things a { color: #fff; text-underline-offset: 3px; }
+
+  /* ---- questions */
+  .faq { --bg: #d8cdfb; --ink: #2f1f5e; --head: #4a22a8; --ghost: #cbbef6; }
+  .faq :global(.ghost) { width: min(1500px, 105vw); left: -8vw; top: 100px; transform: rotate(-5deg); }
+  .faq .wrap { display: grid; grid-template-columns: 5fr 7fr; gap: 7%; align-items: start; }
+  .faq h2 { font-size: clamp(42px, 4.5vw, 68px); }
+  details { border-top: 2px solid #a893e6; }
+  details:last-child { border-bottom: 2px solid #a893e6; }
+  summary { display: flex; justify-content: space-between; gap: 20px; padding: 20px 0; cursor: pointer; font-size: clamp(20px, 1.65vw, 24px); font-weight: 700; line-height: 1.22; letter-spacing: -.03em; text-wrap: balance; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; flex: none; font-weight: 400; font-size: 1.5em; line-height: .8; color: #4a22a8; }
+  details[open] summary::after { content: "\2212"; }
+  details p { max-width: 38em; margin: -4px 0 24px; font-size: 18px; line-height: 1.5; letter-spacing: -.012em; }
+  details a { color: inherit; font-weight: 600; text-underline-offset: 3px; }
+
+  /* ---- last call */
+  .last { --bg: #e0290a; --ink: #fff; --head: #fff; padding: 0; margin-bottom: 0; background: linear-gradient(#dc2706, #e62c0c); }
+  .stage { position: relative; width: 100%; aspect-ratio: 2560 / 1700; }
+  .stage > :global(picture img) { width: 100%; height: auto; max-width: none; }
+  .stage .lip { position: absolute; left: 77.7%; top: 26.29%; width: 13.09%; height: 20.71%; clip-path: polygon(-60% -120%, 160% -120%, 160% 96.6%, -60% 71.3%); }
+  .stage .lip :global(img) { width: 100%; height: 100%; }
+  .last > .wrap { position: absolute; inset: calc(var(--cut) + 8.6vw) 0 auto; }
+  .last h2 { max-width: 6.6em; }
+  @media (min-width: 701px) { .stage { filter: brightness(.965); } }
+  .last .say { max-width: 13em; font-weight: 400; }
+  .last .buy { flex-direction: column; align-items: flex-start; }
+
+  /* ---- two things move, and only while you scroll past them */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .bank { view-timeline: --bank block; }
+      .bank .lip { display: block; }
+      .bank :global(.dropping) { display: block; width: 100%; height: 100%; animation: drop both linear; animation-timeline: --bank; animation-range: cover 24% cover 50%; }
+      .bank :global(.done) { animation: lamp both linear; animation-timeline: --bank; animation-range: cover 48.5% cover 50%; }
+      .stage { view-timeline: --stage block; }
+      .stage :global(.popping) { display: block; width: 100%; height: 100%; animation: pop both linear; animation-timeline: --stage; animation-range: cover 38% cover 52%; }
+    }
+  }
+  @keyframes drop { from { transform: translate(5.9%, -70%); } 78% { transform: translate(1%, -12%); } to { transform: none; } }
+  @keyframes lamp { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes pop { from { transform: translate(-3.6%, 96%); } 70% { transform: translate(.3%, -6%); } to { transform: none; } }
+
+  @media (min-width: 1001px) and (max-width: 1140px) {
+    .hero { height: calc(74.4vw + 44px); }
+    .pitch { padding-top: 84px; }
+  }
+
+  /* ---- tablets: one column of words, art still at full size */
+  @media (max-width: 1000px) {
+    .hero { height: auto; display: flex; flex-direction: column; }
+    .hero .pitch { order: 1; }
+    .hero :global(.scene) { order: 2; margin-top: -21vw; }
+    .hero :global(.scene img) { position: static; height: auto; -webkit-mask-image: linear-gradient(transparent 20%, #000 40%); mask-image: linear-gradient(transparent 20%, #000 40%); }
+
+    .library .wrap { height: calc((100vw - 2 * var(--gut)) * 1.06 + 40px); }
+    .library h2 { font-size: 42px; width: auto; }
+    .library .panel { padding-top: 26px; }
+    .library :global(.phone) { top: 48cqw; }
+
+    .slot h2 { margin-left: 0; }
+    .slot :global(.ghost) { left: auto; right: -400px; top: -40px; }
+    .bank { width: 140vw; margin: 0 0 -27vw -5vw; }
+    .slot .say { margin-top: 0; }
+
+    .read .wrap { gap: 5%; }
+    .read h2 { font-size: 42px; }
+    .read .panel { padding-left: 24px; margin-top: 80px; }
+
+    .lead { grid-template-columns: 1fr; gap: 14px; }
+    .things li { grid-template-columns: 84px 1fr; gap: 18px; }
+    .things :global(img) { width: 84px; height: 84px; }
+    .faq .wrap { grid-template-columns: 1fr; gap: 30px; }
+    .stage > :global(picture img) { width: 100%; }
+    .last > .wrap { inset: calc(var(--cut) + 34px) 0 auto; }
+  }
+
+  /* ---- phones */
+  @media (max-width: 700px) {
+    br.s { display: inline; }
+    .pitch { padding-top: 86px; }
+    .hero :global(.scene) { margin-top: -8px; }
+    .hero :global(.scene img) { width: 100%; -webkit-mask-image: linear-gradient(transparent, #000 13%); mask-image: linear-gradient(transparent, #000 13%); }
+
+    .library :global(.ghost) { width: 1500px; }
+    .library .wrap { height: auto; container-type: normal; }
+    .library .copy, .library h2 { width: auto; }
+    .library h2 { font-size: 44px; }
+    .library :global(.tray) { position: relative; display: block; left: -30vw; top: 0; width: 118vw; margin-top: 4px; }
+    .library :global(.phone) { position: relative; display: block; top: 0; left: 12vw; width: 88vw; margin-top: -34vw; transform: rotate(9deg); }
+    .library :global(.phone img) { border-radius: 34px 34px 0 0; }
+    .library .panel { position: relative; bottom: auto; left: calc(-1 * var(--gut)); width: 100vw; margin-top: -46vw; padding: 26px var(--gut) calc(var(--cut) + 60px); border-radius: 0; z-index: 3; }
+
+    .slot :global(.ghost) { width: 560px; right: -260px; }
+    .bank { width: 232vw; margin: 6px 0 -41vw -11vw; }
+
+    .editor :global(.ghost) { width: 780px; top: 330px; }
+    .desk { display: block; padding: 0 var(--gut); }
+    .desk :global(.pad) { display: block; width: 100%; }
+    .desk :global(.pad img) { border-radius: 30px; }
+    .desk :global(.strip) { position: relative; inset: auto; display: block; width: 78vw; z-index: 2; }
+    .desk :global(.strip img) { border-radius: 16px; }
+    .desk :global(.s1) { margin: 0 0 -14px -34px; }
+    .desk :global(.s2) { margin: 0 0 18px 14vw; }
+    .desk :global(.s3) { margin: 18px 0 -12px -26px; }
+    .desk :global(.s4) { margin: 0 0 0 17vw; }
+
+    .read .wrap { grid-template-columns: 1fr; gap: 0; }
+    .read h2 { font-size: 44px; }
+    .side { display: contents; }
+    .side > h2 { order: 1; } .side > .say { order: 2; }
+    .read :global(.slots) { order: 3; margin-top: 30px; }
+    .read :global(.slots img) { border-radius: 26px 26px 0 0; }
+    .read .panel { order: 4; z-index: 2; margin: 0 calc(-1 * var(--gut)); padding: 0 var(--gut) calc(var(--cut) + 54px); border-radius: 0; }
+
+    .pair { display: block; }
+    .pair :global(picture) { display: block; }
+    .pair :global(.ipad) { width: 100%; }
+    .pair :global(.iphone) { width: 56%; margin: 26px auto 0; }
+    .devices .aside { text-align: center; }
+    .big { display: none; }
+
+    .connect :global(.scene img) { width: 100%; margin: 6px 0 0; -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 86%, transparent); mask-image: linear-gradient(transparent, #000 12%, #000 86%, transparent); }
+    .ways { width: auto; margin: 0 var(--gut); grid-template-columns: 1fr; gap: 20px; }
+    .ways p { width: auto; font-size: 18px; margin: 0; }
+    .connect .more { text-align: left; }
+
+    .rest { grid-template-columns: 1fr; gap: 20px; margin-top: 22px; }
+    .cameras :global(.ghost) { width: 1500px; top: 14%; }
+    .things ul { grid-template-columns: 1fr; }
+    .faq :global(.ghost) { width: 760px; }
+
+    .last { padding-top: 350px; }
+    .stage { width: 190vw; left: -88vw; }
+    .last > .wrap { inset: calc(var(--cut) + 54px) 0 auto; }
+  }
+</style>

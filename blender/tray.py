@@ -1,10 +1,10 @@
-"""Direction B, feature section: an archive tray of looks, most cells full, some waiting. Transparent PNG.
-usage: python section_b.py out.png W H samples"""
+"""Cobalt section: an archive tray of looks, most cells full, some waiting. Transparent PNG.
+usage: python tray.py out.png W H samples"""
 import sys; sys.path.insert(0,__file__.rsplit('/',1)[0])
 from kit import *
 out,W,H,SPP=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4])
 s=reset(); world((.75,.86,1,1),.5)
-blue=mat('blue',lin('2A5BE8'),rough=.45,coat=.25,rvar=.07,bump=.03,bscale=22); well=mat('well',lin('1238A8'),rough=.6)
+blue=mat('blue',lin('2A5BE8'),rough=.45,coat=.25,rvar=.07,bump=.03,bscale=22); wear(blue,lin('9DB9F5'),.5,.45,scale=1.2); well=mat('well',lin('1238A8'),rough=.6)
 pale=mat('pale',lin('BFD3FF'),rough=.5); steel=mat('steel',(.75,.8,.9,1),rough=.22,metal=1,rvar=.07)
 T=empty('T'); PX,PY=6.0,6.3; nx,ny=4,5
 hx,hy=(nx-1)*PX/2,(ny-1)*PY/2

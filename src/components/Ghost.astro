@@ -1,0 +1,59 @@
+---
+/** The big quiet line drawings behind the sections. Decoration only. */
+interface Props { kind: 'film' | 'dial' | 'gamma' | 'iris' | 'scale' | 'finder' }
+const { kind } = Astro.props;
+const range = (n: number) => Array.from({ length: n }, (_, i) => i);
+const polar = (r: number, deg: number) => [r * Math.cos((deg * Math.PI) / 180), r * Math.sin((deg * Math.PI) / 180)].map((v) => +v.toFixed(1));
+const curve = (f: (x: number) => number) => 'M' + range(61).map((i) => `${(i / 60) * 1000} ${(1000 - 1000 * f(i / 60)).toFixed(1)}`).join('L');
+const gammas = [(x: number) => x ** 0.45, (x: number) => Math.log2(1 + 28 * x) / Math.log2(29), (x: number) => x];
+const stops = ['2', '2.8', '4', '5.6', '8', '11', '16', '22'];
+const feet = ['0.3', '0.5', '0.7', '1', '2', '5', '∞'];
+---
+{kind === 'film' && (
+  <svg class="ghost" viewBox="0 0 2400 620" aria-hidden="true">
+    <path d="M-60 6H2460M-60 614H2460" />
+    {range(26).map((i) => <Fragment><rect x={i * 96 + 6} y="40" width="52" height="66" rx="13" /><rect x={i * 96 + 6} y="514" width="52" height="66" rx="13" /></Fragment>)}
+    {range(4).map((i) => <rect x={i * 640 + 20} y="142" width="600" height="336" rx="10" />)}
+    {range(4).map((i) => <text x={i * 640 + 62} y="250">{i + 11}</text>)}
+  </svg>
+)}
+{kind === 'dial' && (
+  <svg class="ghost" viewBox="-520 -520 1040 1040" aria-hidden="true">
+    <circle r="505" /><circle r="250" /><circle r="205" />
+    {range(48).map((i) => { const [x1, y1] = polar(490, i * 7.5), [x2, y2] = polar(i % 6 ? 455 : 415, i * 7.5); return <line {...{ x1, y1, x2, y2 }} />; })}
+    {range(8).map((i) => { const [x, y] = polar(345, i * 45 - 90); return <text x={x} y={y} text-anchor="middle" dominant-baseline="central">{i + 1}</text>; })}
+  </svg>
+)}
+{kind === 'gamma' && (
+  <svg class="ghost" viewBox="-20 -20 1040 1040" aria-hidden="true">
+    <g class="fine">{range(11).map((i) => <path d={`M0 ${i * 100}H1000M${i * 100} 0V1000`} />)}</g>
+    {gammas.map((f) => <path d={curve(f)} />)}
+  </svg>
+)}
+{kind === 'iris' && (
+  <svg class="ghost" viewBox="-520 -520 1040 1040" aria-hidden="true">
+    <circle r="505" /><circle r="450" />
+    {range(9).map((i) => { const a = polar(450, i * 40), b = polar(190, i * 40 + 82), c = polar(190, i * 40 + 122); return <path d={`M${a}Q${polar(330, i * 40 + 48)} ${b}L${c}`} />; })}
+  </svg>
+)}
+{kind === 'scale' && (
+  <svg class="ghost" viewBox="0 0 2400 700" aria-hidden="true">
+    <path d="M0 230H2400M0 470H2400" />
+    {range(81).map((i) => <path d={`M${i * 30} 470v${i % 10 === 0 ? 74 : i % 5 === 0 ? 50 : 28}`} />)}
+    {feet.map((t, i) => <text x={i * 350 + 60} y="170">{t}</text>)}
+    {stops.map((t, i) => <text x={i * 300 + 60} y="690">{t}</text>)}
+    <path d="M1200 250l40 70h-80zM1200 450v-90" />
+  </svg>
+)}
+{kind === 'finder' && (
+  <svg class="ghost" viewBox="0 0 1500 1000" aria-hidden="true">
+    <path d="M20 190V60a40 40 0 0 1 40-40h190M1250 20h190a40 40 0 0 1 40 40v130M1480 810v130a40 40 0 0 1-40 40h-190M250 980H60a40 40 0 0 1-40-40V810" />
+    <circle cx="750" cy="500" r="190" /><circle cx="750" cy="500" r="74" /><path d="M560 500H440M940 500h120M750 310V230M750 690v80" />
+    {range(13).map((i) => <path d={`M${510 + i * 40} 920v${i % 3 === 0 ? -50 : -26}`} />)}
+  </svg>
+)}
+<style>
+  .ghost { position: absolute; z-index: 0; fill: none; stroke: var(--ghost); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; overflow: visible; }
+  .fine { stroke-width: 3; }
+  text { font: 800 120px -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; letter-spacing: -.04em; fill: var(--ghost); stroke: none; }
+</style>

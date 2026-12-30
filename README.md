@@ -1,6 +1,6 @@
 # Lutaro
 
-Public site and support hub for **Lutaro** - a native iPhone, iPad, and Mac app
+Public site and support hub for **Lutaro** - a native iPhone and iPad app
 for managing Sony camera **Picture Profiles** and **Creative Looks**. Build a
 reusable library of looks, organize them with tags, and write them to your
 camera's slots over Wi-Fi or USB.
@@ -39,9 +39,41 @@ The site is built with [Astro](https://astro.build): pages live in
 `main` builds and deploys via `.github/workflows/deploy.yml`. Local dev:
 `npm install && npm run dev`.
 
+The address is set once, in `SITE` and `BASE` at the top of
+`astro.config.mjs`. Links, canonical and social tags, the sitemap and
+`robots.txt` all follow from those two lines. The app links to `/setup/` and
+`/privacy/`, so those two paths must not change.
+
 `npm run check` is the pre-merge gate: unit tests (`npm test`), `astro build`,
 then an internal-link check over `dist/`. The `/compatibility/` page is
 generated at build time from the vendored catalog export in `src/data/` - see
 [`src/data/README.md`](src/data/README.md) for what is generated and how to
 refresh it. The build fails rather than publishing a camera claim it cannot
 validate.
+
+## Home page art
+
+The objects on the home page are Blender scenes in `blender/`. The masters they
+produce are in `src/assets/home/`; Astro makes the AVIF and WebP sizes from
+them at build time.
+
+- `kit.py` has the shared materials, slides and lights, `toaster.py` the red
+  camera. The other scripts are one scene each.
+- `alternative/` has the scenes for the other art direction, which is kept in
+  `prototypes/a/`.
+
+To render again you need Python with Blender 5 as the `bpy` module, and Python
+with Pillow and pillow-avif-plugin for the image steps. `<kit>` is a folder
+that is not in this repository: the sample photos, app captures, app icon and
+Apple's device frames.
+
+```sh
+python blender/textures.py <kit>/photos blender/tex   # slide photos and labels
+blender/render_all.sh <python with bpy> <out>         # every scene, or name some: hero tray
+python blender/build_images.py <out> <kit>            # masters, icons, social image
+```
+
+To try a change, run one scene small and with few samples, for example
+`python blender/hero.py test.png 850 610 32`. If you move the slide in
+`bank.py` or the toast in `toast.py`, `build_images.py` prints the new overlay
+position for the styles in `src/pages/index.astro`.

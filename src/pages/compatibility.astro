@@ -21,8 +21,11 @@ const routes = (camera) => camera.platforms[0].label.split(' or ');
 <Base
   title="Lutaro - Sony camera compatibility"
   description="Which Sony cameras work with Lutaro, over USB or Wi-Fi, and at what Picture Profile level. Lutaro is an independent app and is not affiliated with Sony."
+  tone="lime"
 >
-  <h1>Which Sony cameras work</h1>
+  <Fragment slot="title">
+    <h1>Which Sony cameras work</h1>
+  </Fragment>
 
   <p>
     Lutaro talks to a camera the same way Sony's own software does. Sony
