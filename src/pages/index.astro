@@ -116,22 +116,22 @@ const app = {
         <h2>Room for the ones you can’t delete.</h2>
         <p class="say">Picture Profiles and Creative Looks live together here. Tag them, star them, and give each one a photo of yours so you know it on sight.</p>
       </div>
-      <Pic src={tray} widths={[700, 1100, 1449]} sizes="(max-width: 700px) 118vw, min(61vw, 860px)" class="tray"
+      <Pic src={tray} widths={[700, 1100, 1449]} sizes="(max-width: 700px) 118vw, min(68vw, 950px)" class="tray"
         alt="A blue tray of mounted slides, one for each look. A few places are still empty." />
-      <Pic src={grid} widths={[560, 840, 1206]} sizes="(max-width: 700px) 82vw, min(34vw, 470px)" class="phone"
-        alt="The library in grid view: Blue Hour, Cape Gold, City Amber, Coastline and more, each with its sample photo, tags and a favorite star." />
-      <figure class="panel">
-        <Pic src={list} widths={[560, 840, 1186]} sizes="(max-width: 700px) 92vw, min(41vw, 570px)"
+      <figure class="list">
+        <Pic src={list} widths={[560, 840, 1186]} sizes="(max-width: 700px) 92vw, min(48vw, 680px)"
           alt="The same looks as a plain list, with tags and favorite stars." />
         <figcaption>Flip through big cards, a grid or a plain list. Search finds the one you half remember.</figcaption>
       </figure>
+      <Pic src={grid} widths={[560, 840, 1206]} sizes="(max-width: 700px) 82vw, min(34vw, 470px)" class="phone"
+        alt="The library in grid view: Blue Hour, Cape Gold, City Amber, Coastline and more, each with its sample photo, tags and a favorite star." />
     </div>
   </section>
 
   <section class="slot cut-down">
     <Ghost kind="dial" />
     <div class="wrap">
-      <h2><span>Drop it in slot&nbsp;2. </span><span>Or 4, <span class="hold">we don’t mind.</span></span></h2>
+      <h2><span>Drop it in slot&nbsp;2. </span><span>Or 4, we don’t mind.</span></h2>
     </div>
     <div class="bank" role="img" aria-label="A long amber console with numbered slots. A slide called Blue Hour drops into slot 2 and its lamp turns green.">
       <Pic src={bank} widths={[900, 1500, 2100, 2600]} sizes="(max-width: 700px) 230vw, (max-width: 1000px) 140vw, 104vw" alt="" />
@@ -315,24 +315,25 @@ const app = {
   .pitch .say { max-width: 20.5em; font-weight: 400; }
 
   /* ---- library */
-  .library { --bg: #1746d6; --deep: #0f33a8; --ink: #d5e1ff; --head: #fff; --ghost: #1f51e8; padding-bottom: 0; }
-  .library .wrap { container-type: inline-size; height: calc(min(1280px, 100vw - 2 * var(--gut)) * .93 + 40px); }
+  .library { --bg: #1746d6; --ink: #d5e1ff; --head: #fff; --ghost: #1f51e8; padding-bottom: 0; }
+  /* the tray is the table: the list and the grid both lie on it. --down moves the group below longer copy */
+  .library .wrap { --down: 0cqw; container-type: inline-size; height: calc(min(1280px, 100vw - 2 * var(--gut)) * .8 + 40px); }
   .library :global(.ghost) { width: 2300px; left: -160px; top: 46%; transform: rotate(-13deg); }
   .library .copy { width: 45cqw; }
   .library h2 { width: 50cqw; }
-  .library :global(.tray) { position: absolute; left: 53cqw; top: -5cqw; width: 66cqw; }
+  .library :global(.tray) { position: absolute; left: 46.5cqw; top: calc(5cqw + var(--down)); width: 74cqw; }
   .library :global(.tray img) { width: 100%; height: auto; filter: drop-shadow(0 44px 34px rgba(3, 14, 70, .5)); max-width: none; }
-  .library :global(.phone) { position: absolute; left: 58cqw; top: 36cqw; width: 36cqw; transform: rotate(12deg); }
-  .library :global(.phone img) { width: 100%; height: auto; border-radius: 4cqw 4cqw 0 0; box-shadow: 0 40px 70px -10px rgba(2, 10, 60, .65); }
-  .library .panel { position: absolute; left: calc(-1 * max(var(--gut), (100vw - 1280px) / 2)); bottom: calc(var(--cut) + 5cqw); width: calc(max(var(--gut), (100vw - 1280px) / 2) + 46cqw); padding: 36px 3.4cqw 30px max(var(--gut), (100vw - 1280px) / 2); background: var(--deep); border-radius: 0 32px 32px 0; }
-  .library .panel :global(img) { border-radius: 14px; }
-  .library figcaption { margin-top: 20px; color: #cfdcff; font-size: clamp(16px, 1.3vw, 19px); font-weight: 600; line-height: 1.34; letter-spacing: -.02em; }
+  .library :global(.phone) { position: absolute; left: 61cqw; top: calc(22cqw + var(--down)); width: 37cqw; transform: rotate(9deg); }
+  .library :global(.phone img) { width: 100%; height: auto; padding-top: 5%; background: #fff; border-radius: 3.4cqw 3.4cqw 0 0; box-shadow: 0 40px 70px -10px rgba(2, 10, 60, .65); }
+  .library .list { position: absolute; left: 0; top: calc(28cqw + var(--down)); width: 53cqw; }
+  .library .list :global(img) { width: 100%; height: auto; border-radius: 1.6cqw; transform: rotate(-3deg); box-shadow: 0 34px 60px -12px rgba(2, 10, 60, .65); }
+  .library figcaption { max-width: 27em; margin-top: 34px; color: #cfdcff; font-size: clamp(16px, 1.3vw, 19px); font-weight: 600; line-height: 1.34; letter-spacing: -.02em; }
 
   /* ---- slot */
   .slot { --bg: #f6b02c; --ink: #461e00; --head: #7c3000; --ghost: #efa61c; padding-bottom: calc(var(--cut) + 56px); }
   .slot :global(.ghost) { width: 900px; left: calc(50vw - 880px); top: 40px; }
   .slot h2 { margin-left: 45%; }
-  .slot h2 > span { display: block; }
+  .slot h2 span { display: block; white-space: nowrap; }
   .bank { position: relative; z-index: 1; width: 104vw; aspect-ratio: 2600 / 1800; margin: calc(-1 * clamp(20px, 5.2vw, 100px)) 0 -21.5vw -2vw; pointer-events: none; }
   .bank > :global(picture:first-child img) { width: 100%; max-width: none; height: auto; filter: drop-shadow(0 50px 40px rgba(120, 62, 0, .38)); }
   .bank :global(.done), .bank .lip { position: absolute; left: 27%; top: 16%; width: 17%; height: 30%; }
@@ -375,13 +376,14 @@ const app = {
   .lead .say { margin: 0; }
   .pair { display: flex; align-items: flex-end; justify-content: space-between; margin-top: clamp(44px, 5vw, 76px); }
   .pair :global(.ipad) { width: 75.8%; }
-  .pair :global(.iphone) { width: 19.4%; }
+  /* true relative size: 13-inch iPad screen 264.8 mm wide, iPhone 17 Pro 66.6 mm, each framed at its own pixel density */
+  .pair :global(.iphone) { width: 19.58%; }
   .pair :global(img) { width: 100%; height: auto; }
   .devices .aside { margin: 30px 0 0; text-align: right; color: #5a6577; }
 
   /* ---- connect */
   .connect { --bg: #09bfb4; --ink: #02302e; --head: #02302e; padding-bottom: calc(var(--cut) + 72px); background: linear-gradient(#08b2a8 30%, #09c1b6 70%); }
-  .connect :global(.scene img) { width: 100%; height: auto; margin-top: -8vw; -webkit-mask-image: linear-gradient(transparent 4%, #000 20%, #000 80%, transparent 98%); mask-image: linear-gradient(transparent 4%, #000 20%, #000 80%, transparent 98%); }
+  .connect :global(.scene img) { width: 100%; height: auto; margin-top: -16vw; -webkit-mask-image: linear-gradient(transparent 4%, #000 20%, #000 80%, transparent 98%); mask-image: linear-gradient(transparent 4%, #000 20%, #000 80%, transparent 98%); }
   .ways { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(3, 1fr); margin-top: -10.4vw; }
   .ways p { width: min(17em, 82%); margin: 0 auto; font-size: clamp(16px, 1.45vw, 21px); line-height: 1.38; letter-spacing: -.02em; }
   .ways strong { display: block; font-size: 1.45em; font-weight: 750; line-height: 1.2; letter-spacing: -.035em; }
@@ -389,7 +391,9 @@ const app = {
 
   /* ---- cameras */
   .cameras { --bg: #cfe53a; --ink: #37420a; --head: #28300a; --ghost: #c2d927; }
-  .cameras :global(.ghost) { width: 2300px; left: -90px; top: 21%; transform: rotate(-6deg); }
+  .cameras { padding-bottom: calc(var(--cut) + clamp(190px, 17vw, 300px)); }
+  /* a focus ring that follows the slanted edge, below every word */
+  .cameras :global(.ghost) { width: max(1000px, 108vw); height: auto; left: -4vw; bottom: calc(var(--cut) * .5); transform: rotate(3.4deg); }
   .cameras .model { margin: .02em 0 0 -.05em; font-size: min(27vw, 390px); font-weight: 800; line-height: .92; letter-spacing: -.065em; color: #28300a; }
   .rest { display: grid; grid-template-columns: 5fr 8fr; gap: 6%; align-items: start; margin-top: 34px; }
   .rest .say { margin: 0; font-weight: 400; }
@@ -408,7 +412,8 @@ const app = {
 
   /* ---- questions */
   .faq { --bg: #d8cdfb; --ink: #2f1f5e; --head: #4a22a8; --ghost: #cbbef6; }
-  .faq :global(.ghost) { width: min(1500px, 105vw); left: -8vw; top: 100px; transform: rotate(-5deg); }
+  /* the drawing keeps to the empty column under the headline, clear of the answers */
+  .faq :global(.ghost) { --side: max(var(--gut), (100vw - 1280px) / 2); left: -40px; width: calc(var(--side) + (100vw - 2 * var(--side)) * .38 + 40px); top: calc(var(--cut) + clamp(64px, 6.4vw, 104px) + 3 * clamp(42px, 4.5vw, 68px) + 44px); }
   .faq .wrap { display: grid; grid-template-columns: 5fr 7fr; gap: 7%; align-items: start; }
   .faq h2 { font-size: clamp(42px, 4.5vw, 68px); }
   details { border-top: 2px solid #a893e6; }
@@ -450,6 +455,7 @@ const app = {
   @media (min-width: 1001px) and (max-width: 1140px) {
     .hero { height: calc(74.4vw + 44px); }
     .pitch { padding-top: 84px; }
+    .library .wrap { height: calc((100vw - 2 * var(--gut)) * .86 + 40px); --down: 7cqw; }
   }
 
   /* ---- tablets: one column of words, art still at full size */
@@ -459,10 +465,10 @@ const app = {
     .hero :global(.scene) { order: 2; margin-top: -21vw; }
     .hero :global(.scene img) { position: static; height: auto; -webkit-mask-image: linear-gradient(transparent 20%, #000 40%); mask-image: linear-gradient(transparent 20%, #000 40%); }
 
-    .library .wrap { height: calc((100vw - 2 * var(--gut)) * 1.06 + 40px); }
-    .library h2 { font-size: 42px; width: auto; }
-    .library .panel { padding-top: 26px; }
-    .library :global(.phone) { top: 48cqw; }
+    .library .wrap { height: calc((100vw - 2 * var(--gut)) * .94 + 40px); --down: 12cqw; }
+    .library .copy { width: 46cqw; }
+    .library h2 { font-size: min(42px, 5.1vw); width: auto; }
+    .library figcaption { margin-top: 26px; }
 
     .slot h2 { margin-left: 0; }
     .slot :global(.ghost) { left: auto; right: -400px; top: -40px; }
@@ -477,6 +483,7 @@ const app = {
     .things li { grid-template-columns: 84px 1fr; gap: 18px; }
     .things :global(img) { width: 84px; height: 84px; }
     .faq .wrap { grid-template-columns: 1fr; gap: 30px; }
+    .faq :global(.ghost) { display: none; }
     .stage > :global(picture img) { width: 100%; }
     .last > .wrap { inset: calc(var(--cut) + 34px) 0 auto; }
   }
@@ -489,14 +496,17 @@ const app = {
     .hero :global(.scene img) { width: 100%; -webkit-mask-image: linear-gradient(transparent, #000 13%); mask-image: linear-gradient(transparent, #000 13%); }
 
     .library :global(.ghost) { width: 1500px; }
-    .library .wrap { height: auto; container-type: normal; }
+    .library .wrap { height: 1240px; height: calc(300px + 236vw); container-type: normal; }
     .library .copy, .library h2 { width: auto; }
     .library h2 { font-size: 44px; }
     .library :global(.tray) { position: relative; display: block; left: -30vw; top: 0; width: 118vw; margin-top: 4px; }
-    .library :global(.phone) { position: relative; display: block; top: 0; left: 12vw; width: 88vw; margin-top: -34vw; transform: rotate(9deg); }
-    .library :global(.phone img) { border-radius: 34px 34px 0 0; }
-    .library .panel { position: relative; bottom: auto; left: calc(-1 * var(--gut)); width: 100vw; margin-top: -46vw; padding: 26px var(--gut) calc(var(--cut) + 60px); border-radius: 0; z-index: 3; }
+    .library :global(.phone) { position: relative; display: block; top: 0; left: 9vw; width: 84vw; margin-top: 34px; transform: rotate(7deg); }
+    .library :global(.phone img) { border-radius: 30px 30px 0 0; }
+    .library .list { position: relative; top: 0; width: auto; margin-top: -48vw; }
+    .library .list :global(img) { border-radius: 14px; }
+    .library figcaption { margin-top: 28px; }
 
+    .slot h2 { font-size: min(44px, 10.3vw); }
     .slot :global(.ghost) { width: 560px; right: -260px; }
     .bank { width: 232vw; margin: 6px 0 -41vw -11vw; }
 
@@ -532,9 +542,7 @@ const app = {
     .connect .more { text-align: left; }
 
     .rest { grid-template-columns: 1fr; gap: 20px; margin-top: 22px; }
-    .cameras :global(.ghost) { width: 1500px; top: 14%; }
     .things ul { grid-template-columns: 1fr; }
-    .faq :global(.ghost) { width: 760px; }
 
     .last { padding-top: 350px; }
     .stage { width: 190vw; left: -88vw; }

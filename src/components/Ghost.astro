@@ -6,7 +6,6 @@ const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 const polar = (r: number, deg: number) => [r * Math.cos((deg * Math.PI) / 180), r * Math.sin((deg * Math.PI) / 180)].map((v) => +v.toFixed(1));
 const curve = (f: (x: number) => number) => 'M' + range(61).map((i) => `${(i / 60) * 1000} ${(1000 - 1000 * f(i / 60)).toFixed(1)}`).join('L');
 const gammas = [(x: number) => x ** 0.45, (x: number) => Math.log2(1 + 28 * x) / Math.log2(29), (x: number) => x];
-const stops = ['2', '2.8', '4', '5.6', '8', '11', '16', '22'];
 const feet = ['0.3', '0.5', '0.7', '1', '2', '5', '∞'];
 ---
 {kind === 'film' && (
@@ -37,12 +36,10 @@ const feet = ['0.3', '0.5', '0.7', '1', '2', '5', '∞'];
   </svg>
 )}
 {kind === 'scale' && (
-  <svg class="ghost" viewBox="0 0 2400 700" aria-hidden="true">
-    <path d="M0 230H2400M0 470H2400" />
-    {range(81).map((i) => <path d={`M${i * 30} 470v${i % 10 === 0 ? 74 : i % 5 === 0 ? 50 : 28}`} />)}
+  <svg class="ghost" viewBox="0 0 2400 310" aria-hidden="true">
+    <path d="M0 230H2400" />
+    {range(81).map((i) => <path d={`M${i * 30} 230v${i % 10 === 0 ? 74 : i % 5 === 0 ? 50 : 28}`} />)}
     {feet.map((t, i) => <text x={i * 350 + 60} y="170">{t}</text>)}
-    {stops.map((t, i) => <text x={i * 300 + 60} y="690">{t}</text>)}
-    <path d="M1200 250l40 70h-80zM1200 450v-90" />
   </svg>
 )}
 {kind === 'finder' && (

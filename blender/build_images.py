@@ -25,7 +25,7 @@ for i,n in enumerate(('cloud','envelope','armchair','padlock','card','magnifier'
     j=o.crop((i%4*c,i//4*c,i%4*c+c,i//4*c+c)); j=trim(j,j.getchannel('A').getbbox()); q=Image.new('RGBA',(max(j.size),)*2); q.paste(j,((q.width-j.width)//2,(q.height-j.height)//2)); art(q.resize((400,400),Image.LANCZOS),'thing-'+n)
 save(render('og'),f'{P}/og.jpg',quality=88,optimize=True)
 # ---- captures: cut, never retouched
-ui(shot('iphone-library-grid-light').crop((0,370,1206,2622)),'ui-grid'); ui(shot('iphone-library-list-light').crop((20,878,1206,1650)),'ui-list')
+ui(shot('iphone-library-grid-light').crop((0,330,1206,2622)),'ui-grid'); ui(shot('iphone-library-list-light').crop((20,878,1206,1650)),'ui-list')
 ui(shot('iphone-editor-wb-dark').crop((49,769,1157,2327)),'ui-white-balance')
 c=shot('iphone-editor-color-light')
 for n,y in (('blue',588),('cyan',887),('magenta',1186),('yellow',1485)): ui(c.crop((58,y+6,1148,y+292)),'ui-depth-'+n)
