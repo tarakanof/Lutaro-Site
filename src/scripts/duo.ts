@@ -100,7 +100,7 @@ export function duo(stage: HTMLElement, button: HTMLButtonElement) {
     if (played || making) return;
     make().then((ready) => {
       if (!ready) return;
-      if (share > 0 && !stage.classList.contains('wait')) { at = parts!.kit.SECONDS; open = played = true; rest(); return; } // too late: the open one is already in view
+      if (share > 0 && !stage.classList.contains('wait')) { at = parts!.kit.SECONDS; open = played = true; say(); rest(); return; } // too late: the open one is already in view
       show(false); first();
     }).catch(stop);
   };

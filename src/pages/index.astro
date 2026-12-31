@@ -645,7 +645,7 @@ const app = {
   .last .buy { flex-direction: column; align-items: flex-start; }
   .last .req { max-width: min(21rem, 28vw); text-wrap: pretty; }
 
-  /* ---- the hero's motion is in src/scripts; these are the other two things that move, only while you scroll past them */
+  /* ---- the slot and the toast move only while you scroll past them. Their styles are here; docs/design-guide.md, "Movement", lists everything that moves */
   @media (prefers-reduced-motion: no-preference) {
     @supports (animation-timeline: view()) {
       .dropin { --from: 28%; --to: 46%; view-timeline: --dropin block; }
