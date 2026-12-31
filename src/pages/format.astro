@@ -1,5 +1,7 @@
 ---
-import Base from '../layouts/Base.astro';
+import Reading from '../layouts/Reading.astro';
+import Pic from '../components/Pic.astro';
+import typing from '../assets/help/typing.webp';
 import keys from '../data/profile-keys.json';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -54,7 +56,7 @@ I will give you camera settings from a source (a Reddit post, a YouTube descript
 FILE FORMAT
 - Plain UTF-8 text, one "key=value" per line.
 - Keys are lowercase with underscores. Values are exact spellings from the tables below.
-- A line beginning with "#" is a comment. Only "name=" is essential.
+- A line beginning with "#" is a comment. Always write a "name=" line.
 
 CHOOSING THE KIND
 - Decide from the source which kind it describes. Gamma curves, knee, black gamma, color modes, PP slot numbers → a Picture Profile. A base look (ST, PT, NT, VV, FL, IN, SH, BW, SE, …) with contrast/highlights/shadows/fade/clarity adjustments → a Creative Look.
@@ -85,29 +87,112 @@ Here are my settings:
 [PASTE YOUR SETTINGS HERE - or attach a screenshot / PDF]`;
 
 const exampleFiles = [
-  { file: 'S-Cinetone-Look.profile', label: 'S-Cinetone-Look.profile', note: "Sony's cinematic gamma + color mode, all adjustments at their defaults." },
+  { file: 'S-Cinetone-Look.profile', label: 'S-Cinetone-Look.profile', note: 'Sony’s S-Cinetone gamma and color mode, with everything else at default.' },
   { file: 'Rec709-Broadcast-Safe.profile', label: 'Rec709-Broadcast-Safe.profile', note: 'A standard Rec.709 starting point (ITU709 gamma, Rec.709 color mode).' },
-  { file: 'HLG3-HDR.profile', label: 'HLG3-HDR.profile', note: 'HLG3 gamma with the BT.2020 color mode, for direct-to-display HDR.' },
+  { file: 'HLG3-HDR.profile', label: 'HLG3-HDR.profile', note: 'HLG3 gamma with the BT.2020 color mode, for HDR video you watch without editing.' },
   { file: 'FL-Faded-Look.profile', label: 'FL-Faded-Look.profile', note: 'A Creative Look: the FL base style with a gentle fade and softer contrast.' },
 ];
----
-<Base
-  title="Lutaro - Create a profile file you can import"
-  description="How to write a Sony Picture Profile or Creative Look .profile file Lutaro can import: the format, every key and allowed value, an AI prompt that turns Reddit/YouTube/PDF settings into a file, and downloadable examples."
->
-  <h1>Create a profile file Lutaro can import</h1>
-  <p class="meta">The <code>.profile</code> format, every key, and an AI prompt to write one for you</p>
 
-  <p>
-    A Lutaro profile is a plain text file. Have camera settings from a YouTube
-    video, a Reddit post, or your own notes? You can turn them into a file
-    Lutaro imports. Write it by hand, or let an
-    <a href="#llm">AI write it for you</a>. The same format works for both
-    <strong>Picture Profiles</strong> and <strong>Creative Looks</strong>.
+// The keys in the groups the camera's own menu has, with a value to copy for each.
+const MENU: [string, RegExp][] = [
+  ['Black Level', /^black_level$/], ['Gamma', /^gamma$/], ['Black Gamma', /^black_gamma_/], ['Knee', /^knee_/],
+  ['Color Mode', /^color_mode$/], ['Saturation', /^saturation$/], ['Color Phase', /^color_phase$/], ['Color Depth', /^color_depth_/],
+  ['Detail', /^detail_/],
+];
+const EXAMPLE: Record<string, string> = {
+  black_level: '4', gamma: 'Cine1', black_gamma_range: 'Middle', black_gamma_level: '2', knee_mode: 'Manual', knee_auto_max_point: '95%',
+  knee_auto_sensitivity: 'Mid', knee_manual_point: '87%', knee_manual_slope: '4', color_mode: 'S-Cinetone', saturation: '8', color_phase: '1',
+  color_depth_red: '-5', color_depth_green: '2', color_depth_blue: '0', color_depth_cyan: '-3', color_depth_magenta: '4', color_depth_yellow: '-4',
+  detail_level: '-2', detail_adjust_mode: 'Manual', detail_adjust_vh_balance: '0', detail_adjust_bw_balance: '3', detail_adjust_limit: '4',
+  detail_adjust_crispening: '2', detail_adjust_highlight_detail: '1',
+  base_style: 'FL', cl_contrast: '-2', cl_highlights: '-1', cl_shadows: '2', cl_fade: '3', cl_saturation: '-1', cl_sharpness: '4', cl_sharpness_range: '3', cl_clarity: '1',
+};
+/** An example the app would not take must not get onto the page. */
+function example(k: any): string {
+  const value = EXAMPLE[k.fileKey];
+  const number = Number.parseInt(value, 10);
+  const fits = k.type === 'int' || k.type === 'percent' ? number >= k.min && number <= k.max : (k.enum ?? enumRefLists[k.enumRef]).includes(value);
+  if (!fits) throw new Error(`format: "${value}" is not a value of ${k.fileKey}`);
+  return value;
+}
+/** The meanings are also in the AI prompt, which keeps its plain apostrophes. */
+const curly = (text: string) => text.replaceAll("'", '’');
+/** The allowed values, short enough for a table. */
+function allowed(k: any): string {
+  if (k.type === 'int') return `${k.min} to ${k.max}`;
+  if (k.type === 'percent') return `${k.min}% to ${k.max}%`;
+  return k.type === 'enum' ? k.enum.join(', ') : '';
+}
+const LIST: Record<string, { href: string; text: string }> = {
+  gammaOptions: { href: '#gamma-values', text: 'a gamma name' },
+  colorModeOptions: { href: '#color-mode-values', text: 'a color mode name' },
+  baseStyleOptions: { href: '#base-style-values', text: 'a base style' },
+};
+const slug = (name: string) => name.toLowerCase().replace(/ /g, '-');
+const sections = keys.groups.map((group: any) => {
+  const parts = MENU.map(([name, own]) => ({ name, keys: group.keys.filter((k: any) => own.test(k.fileKey)) })).filter((part) => part.keys.length > 0);
+  if (parts.flatMap((part) => part.keys).length !== group.keys.length) throw new Error(`format: a key of ${group.name} is in no menu group`);
+  return { name: group.name, id: `keys-${slug(group.name)}`, parts };
+});
+const looks = { name: 'Creative Look', id: 'keys-creative-look', parts: [{ name: '', keys: keys.creativeLookGroups.flatMap((group: any) => group.keys) }] };
+
+const contents = [
+  { href: '#llm', text: 'The easy way: let an AI write it' },
+  { href: '#quick-start', text: 'The smallest example' },
+  { href: '#import', text: 'Import the file' },
+  { href: '#rules', text: 'Format rules' },
+  { href: '#keys', text: 'Keys for Picture Profiles' },
+  { href: '#cl-keys', text: 'Keys for Creative Looks' },
+  { href: '#metadata', text: 'Name, tags and notes' },
+  { href: '#other-inputs', text: 'Other things Lutaro can import' },
+  { href: '#examples', text: 'Example files' },
+  { href: '#support', text: 'Questions?' },
+];
+---
+<Reading
+  title="Lutaro - Create a profile file you can import"
+  description="Write a .profile file that Lutaro can import: the format, every key and its values, an AI prompt for recipes from the web, and example files."
+  tone="cobalt"
+  class="format-page"
+  ghost="gamma"
+  contents={contents}
+>
+  <Pic slot="object" class="object" src={typing} quality={60} widths={[200, 300, 400, 600, 800]} sizes="(max-width: 700px) 9rem, (max-width: 1239px) 11rem, 15rem" eager alt="" />
+  <Fragment slot="title">
+    <h1>Create a profile file Lutaro can import</h1>
+    <p class="meta">The <code>.profile</code> format, every key, and an AI prompt to write one for you</p>
+  </Fragment>
+
+  <p class="lead">
+    A Lutaro profile is a plain text file with one setting per line. Lutaro reads it as a look:
+    a <strong>Picture Profile</strong> or a <strong>Creative Look</strong>.
   </p>
 
-  <h2 id="quick-start">1. Quick start</h2>
-  <p>Here is a complete, minimal profile:</p>
+  <h2 id="llm">The easy way: let an AI write it</h2>
+  <p>You have settings from a YouTube video, a Reddit post or your own notes. Any chat AI (ChatGPT, Claude, Gemini) can turn them into a file.</p>
+  <div class="do">
+    <button class="button" type="button" data-copy="prompt">Copy the AI prompt</button>
+    <a href="#keys">Jump to the keys</a>
+  </div>
+  <ol>
+    <li>Paste the prompt into the chat, and your settings after it. A screenshot, a PDF or a photo of the camera menu also works, if your AI can read images.</li>
+    <li>Compare the numbers in the answer with your source. AI tools often invent a value the source doesn’t give, and these values go to your camera.</li>
+    <li>Save each code block as its own file, <code>&lt;Name&gt;.profile</code>.</li>
+    <li><a href="#import">Import it</a>. Lutaro will ask about <strong>Incomplete Profiles</strong>, because a short file leaves settings out. The help says <a href={`${base}/help/import-profiles/#incomplete-profiles`}>what to choose</a>.</li>
+  </ol>
+  <details class="prompt">
+    <summary>Read the prompt</summary>
+    <p>
+      It tells the AI to write <em>only</em> what the source actually says, and to put everything else into <code>notes=</code>.
+    </p>
+    <div class="codeblock">
+      <button class="copy" data-copy="prompt">Copy prompt</button>
+      <pre id="prompt"><code>{llmPrompt}</code></pre>
+    </div>
+  </details>
+
+  <h2 id="quick-start">The smallest example</h2>
+  <p>A Picture Profile can be this short:</p>
   <div class="codeblock">
     <button class="copy" data-copy="quick">Copy</button>
     <pre id="quick"><code>name=My S-Cinetone Look
@@ -118,7 +203,7 @@ black_level=0
 saturation=0
 detail_level=-2</code></pre>
   </div>
-  <p>And here is a complete, minimal Creative Look recipe:</p>
+  <p>And a Creative Look:</p>
   <div class="codeblock">
     <button class="copy" data-copy="quick-cl">Copy</button>
     <pre id="quick-cl"><code>name=My Faded Look
@@ -128,26 +213,28 @@ cl_contrast=-2
 cl_fade=3</code></pre>
   </div>
   <p>
+    You don’t need every key. Add as much or as little as your source gives
+    you. Only a Creative Look has a required line:
+    <code>profile_kind=creative_look</code>. Without it, Lutaro
+    reads the file as a Picture Profile.
+  </p>
+
+  <h2 id="import">Import the file</h2>
+  <p>
     Save it as <code>My-Look.profile</code> (plain text, UTF-8). Then get it
     onto a device with Lutaro:
   </p>
   <ul>
-    <li><strong>iPhone / iPad</strong> - AirDrop the file to your device and choose <em>Open with Lutaro</em>.</li>
-    <li><strong>Mac</strong> - drag the file into the Lutaro window.</li>
+    <li><strong>iPhone and iPad:</strong> AirDrop the file to your device and choose <em>Open with Lutaro</em>.</li>
+    <li><strong>Mac:</strong> drag the file into the Lutaro window.</li>
   </ul>
-  <p>
-    You do not need every key. Only <code>name=</code> matters. Add as much or
-    as little as your source gives you. One extra rule: a Creative Look file
-    must include <code>profile_kind=creative_look</code>. Without it, Lutaro
-    reads the file as a Picture Profile.
-  </p>
 
-  <h2 id="rules">2. Format rules</h2>
+  <h2 id="rules">Format rules</h2>
   <ul>
     <li>One <code>key=value</code> per line.</li>
     <li>
       A line that starts with <code>#</code> is a comment and is ignored. A
-      <code>#</code> anywhere else is a normal character -
+      <code>#</code> anywhere else is a normal character:
       <code>name=Look #2</code> keeps the <code>#2</code>.
     </li>
     <li>
@@ -157,88 +244,86 @@ cl_fade=3</code></pre>
     </li>
     <li>
       Unknown keys are safe. A line like <code>my_note=whatever</code> is kept
-      as it is. Only two things make a file fail: a line with no
-      <code>=</code>, or an empty key before the <code>=</code>.
+      as it is. Four things make a file fail: a line with no <code>=</code>, an empty
+      key before the <code>=</code>, a word where a number belongs, such as
+      <code>saturation=high</code>, or a <code>white_balance</code> line written by
+      hand, such as <code>white_balance=5500K</code>. Leave that one out and set the
+      white balance when you import.
     </li>
     <li>
-      Only <code>name=</code> is needed. If you leave it out, Lutaro uses the
-      filename (without <code>.profile</code>) as the name.
+      Without a <code>name=</code> line, Lutaro uses the filename (without
+      <code>.profile</code>) as the name.
     </li>
     <li>
-      A number outside a key's range is changed to the nearest allowed value.
+      A number outside a key’s range is changed to the nearest allowed value.
       The file is not rejected: <code>black_level=50</code> becomes
       <code>15</code>. Text values, such as a gamma name, are kept exactly as
-      written. If the app does not know a spelling, it marks it in the editor
-      and will not write it to the camera. So copy the spellings from the
+      written. If the app doesn’t know a spelling, it marks it in the editor
+      and won’t write it to the camera. So copy the spellings from the
       tables below exactly.
     </li>
   </ul>
 
-  <h2 id="keys">3. Key reference - Picture Profiles</h2>
+  <h2 id="keys">Keys for Picture Profiles</h2>
   <p>
-    Every Picture Profile setting Lutaro understands. Copy key names and the
-    allowed values exactly.
+    These are the Picture Profile settings Lutaro understands, in the same groups
+    as in the camera’s menu.
   </p>
-  {keys.groups.map((group: any) => (
+  {[...sections, looks].map((section) => (
     <>
-      <h3>{group.name}</h3>
-      <div class="overflow">
-        <table>
-          <tr><th>Key</th><th>Meaning</th><th>Allowed values</th></tr>
-          {group.keys.map((k: any) => (
-            <tr>
-              <td><code>{k.fileKey}</code></td>
-              <td>{k.meaning}{k.onlyWhen ? <><br /><em>Only used when {k.onlyWhen}.</em></> : null}</td>
-              <td>{valueText(k)}</td>
-            </tr>
-          ))}
-        </table>
-      </div>
-    </>
-  ))}
-
-  <h3>Gamma values</h3>
-  <p class="values">{keys.gammaOptions.map((g: string) => <code>{g}</code>)}</p>
-  <h3>Color mode values</h3>
-  <p class="values">{keys.colorModeOptions.map((c: string) => <code>{c}</code>)}</p>
-
-  <h2 id="cl-keys">4. Key reference - Creative Looks</h2>
-  <p>
-    A Creative Look starts from one of the camera's built-in base styles and
-    adjusts it. The file must include
-    <code>profile_kind=creative_look</code>. Use only these keys, and never
-    mix them with Picture Profile keys in one file.
-  </p>
-  {keys.creativeLookGroups.map((group: any) => (
-    <div class="overflow">
-      <table>
-        <tr><th>Key</th><th>Meaning</th><th>Allowed values</th></tr>
-        {group.keys.map((k: any) => (
-          <tr>
-            <td><code>{k.fileKey}</code></td>
-            <td>{k.meaning}</td>
-            <td>{valueText(k)}</td>
-          </tr>
+      {section === looks && (
+        <>
+          <h3 id="gamma-values">Gamma values</h3>
+          <p class="values">{keys.gammaOptions.map((g: string) => <code>{g}</code>)}</p>
+          <h3 id="color-mode-values">Color mode values</h3>
+          <p class="values">{keys.colorModeOptions.map((c: string) => <code>{c}</code>)}</p>
+          <h2 id="cl-keys">Keys for Creative Looks</h2>
+          <p>
+            A Creative Look starts from one of the camera’s built-in base styles and
+            adjusts it. The file must include
+            <code>profile_kind=creative_look</code>. Use only these keys, and never
+            mix them with Picture Profile keys in one file.
+          </p>
+        </>
+      )}
+      {section !== looks && <h3 id={section.id} class="linked"><a href={`#${section.id}`}>{section.name} <span aria-hidden="true">#</span></a></h3>}
+      <table class="keys-table wide-table" role="table" aria-label={`Keys: ${section.name}`}>
+        <thead role="rowgroup">
+          <tr role="row"><th role="columnheader">Key</th><th role="columnheader">Meaning</th><th role="columnheader">Allowed</th><th role="columnheader">Example</th></tr>
+        </thead>
+        {section.parts.map((part) => (
+          <tbody role="rowgroup">
+            {part.name && <tr role="row" class="group"><th role="rowheader" scope="rowgroup" colspan="4" id={slug(part.name)}><a href={`#${slug(part.name)}`}>{part.name} <span aria-hidden="true">#</span></a></th></tr>}
+            {part.keys.map((k: any) => (
+              <tr role="row">
+                <td role="cell"><code>{k.fileKey.split(/(?<=_)/).map((part: string, i: number) => <>{i > 0 && <wbr />}{part}</>)}</code></td>
+                <td role="cell" data-label="Meaning">{curly(k.meaning).replace(/ See the (gamma|color mode|base style) list below\./, '')}{k.onlyWhen ? <> <em>Only used when {k.onlyWhen}.</em></> : null}</td>
+                <td role="cell" data-label="Allowed">{k.type === 'enumRef' ? <a href={LIST[k.enumRef].href}>{LIST[k.enumRef].text}</a> : allowed(k)}</td>
+                <td role="cell" data-label="Example"><code>{example(k)}</code></td>
+              </tr>
+            ))}
+          </tbody>
         ))}
       </table>
-    </div>
+    </>
   ))}
-  <h3>Base style values</h3>
+  <h3 id="base-style-values">Base style values</h3>
   <p class="values">{keys.baseStyleOptions.map((b: string) => <code>{b}</code>)}</p>
 
-  <h3>Metadata keys</h3>
-  <div class="overflow">
-    <table>
-      <tr><th>Key</th><th>Meaning</th><th>Example</th></tr>
+  <h2 id="metadata">Name, tags and notes</h2>
+  <p>These keys work in both kinds of file.</p>
+  <table class="wide-table meta-table" role="table">
+    <thead role="rowgroup"><tr role="row"><th role="columnheader">Key</th><th role="columnheader">Meaning</th><th role="columnheader">Example</th></tr></thead>
+    <tbody role="rowgroup">
       {keys.metadataKeys.map((m: any) => (
-        <tr>
-          <td><code>{m.key}</code></td>
-          <td>{m.meaning}</td>
-          <td>{m.values}</td>
+        <tr role="row">
+          <td role="cell"><code>{m.key}</code></td>
+          <td role="cell" data-label="Meaning">{m.meaning}</td>
+          <td role="cell" data-label="Example">{m.values}</td>
         </tr>
       ))}
-    </table>
-  </div>
+    </tbody>
+  </table>
   <div class="note">
     When Lutaro saves a profile it adds a few keys of its own
     (<code>id</code>, <code>slot</code>, <code>tags_escaped</code>,
@@ -246,52 +331,34 @@ cl_fade=3</code></pre>
     any extra lines you add are kept.
   </div>
 
-  <h2 id="llm">5. Let an AI write the file for you</h2>
-  <p>
-    Copy the prompt below into any chat AI (ChatGPT, Claude, Gemini). Then
-    paste your settings after it, or attach a screenshot or PDF. A photo of
-    the camera menu also works, if your AI can read images.
-  </p>
-  <div class="note">
-    <strong>Why the strict rules matter.</strong> AI tools often invent a
-    value, such as <code>black_level=-7</code>, when the source does not give
-    one. The prompt tells the AI to write <em>only</em> what the source
-    actually says, and to put everything else into <code>notes=</code>. Check
-    the result before you import it. These values go to your camera.
-  </div>
-  <div class="codeblock">
-    <button class="copy" data-copy="prompt">Copy prompt</button>
-    <pre id="prompt"><code>{llmPrompt}</code></pre>
-  </div>
-  <p>
-    Save each code block the AI returns as its own
-    <code>&lt;Name&gt;.profile</code> file, then import it as shown above.
-  </p>
-
-  <h2 id="other-inputs">6. Other things Lutaro can import</h2>
+  <h2 id="other-inputs">Other things Lutaro can import</h2>
   <p>A single <code>.profile</code> file is the simplest case. Lutaro also accepts:</p>
   <ul>
     <li>
-      <strong><code>.lutaroprofiles</code> package</strong> - what Lutaro
-      exports. This is the best way to share looks, because it keeps names,
-      tags, notes, and preview images together. Open it or drag it in.
+      <strong>A <code>.lutaroprofiles</code> package</strong>, the file Lutaro
+      exports. It keeps names, tags, notes and photos together, so use it to
+      share looks. Open it, or drag it into the Mac window.
     </li>
     <li><strong>A <code>.zip</code></strong> of a <code>.lutaroprofiles</code> package.</li>
-    <li><strong>A folder</strong> of <code>.profile</code> files - every profile inside is imported.</li>
+    <li><strong>A folder</strong> of <code>.profile</code> files. Every profile inside is imported.</li>
   </ul>
   <p>
-    Have settings in another form, such as a blog post or a screenshot? Use
+    For a <code>.zip</code> or a folder, use <strong>Import…</strong> in
+    Lutaro. Dragging one into the window does nothing.
+  </p>
+  <p>
+    For settings in another form, such as a blog post or a screenshot, use
     the <a href="#llm">AI prompt above</a> to turn them into
     <code>.profile</code> files.
   </p>
 
-  <h2 id="examples">7. Example files</h2>
-  <p>Real profiles you can import. Download one and open it in Lutaro to see how the format works.</p>
+  <h2 id="examples">Example files</h2>
+  <p>Download one and import it into Lutaro, or open it in a text editor to see the format.</p>
   <ul class="examples">
     {exampleFiles.map((ex) => (
       <li>
         <a href={`${base}/examples/${ex.file}`} download>{ex.label}</a>
-        <span> - {ex.note}</span>
+        <span>: {ex.note}</span>
       </li>
     ))}
   </ul>
@@ -346,19 +413,53 @@ cl_fade=3</code></pre>
     .examples { line-height: 1.9; }
     .examples span { color: var(--text-secondary); font-size: 0.92em; }
     td em { color: var(--text-tertiary); font-style: italic; }
+
+    :global(.format-page) { --object-max: 15rem; }
+    .do { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; margin: 1.35rem 0 1.5rem; }
+    .button { padding: .8rem 1.4rem .85rem; border: 0; border-radius: .75rem; background: var(--accent); color: var(--bg); font: inherit; font-weight: 700; letter-spacing: -.01em; cursor: pointer; }
+    .button:hover { filter: brightness(1.12); }
+    .button:focus-visible { outline: 3px solid var(--text); }
+    .do a { padding: .6rem 0; font-weight: 650; }
+    .prompt { margin: 1.5rem 0; border: solid var(--border); border-width: 1px 0; }
+    .prompt summary { padding: .8rem 0; font-weight: 650; cursor: pointer; }
+    .prompt pre { max-height: 32rem; }
+
+    :global(.prose) :is(.linked, .group) a { color: inherit; text-decoration: none; }
+    :global(.prose) :is(.linked, .group) a:hover { text-decoration: underline; }
+    :is(.linked, .group) span { margin-left: .1em; color: var(--text-tertiary); font-weight: 500; }
+    .keys-table td:first-child code, .meta-table td:first-child code { font-size: .875rem; }
+    .meta-table td:first-child code { white-space: nowrap; }
+    /* a long key goes on in a second line after an underscore, and is still copied as one word */
+    .keys-table td:first-child code { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+    .keys-table { font-size: 1rem; }
+    .keys-table .group th { padding: 1.3rem 0 .35rem; border-bottom: 1px solid var(--border); color: var(--text); font-size: 1.0625rem; scroll-margin-top: 3rem; }
+    .keys-table .group:target th, .keys-table th:target { color: var(--accent); }
+    @media (min-width: 701px) {
+      .keys-table { table-layout: fixed; }
+      .keys-table th:nth-child(1) { width: 34%; }
+      .keys-table th:nth-child(3) { width: 17%; }
+      .keys-table th:nth-child(4) { width: 14%; }
+      .keys-table thead th, .meta-table thead th { position: sticky; z-index: 1; top: 0; background: var(--bg); }
+    }
+    @media (max-width: 700px) {
+      .keys-table .group th { display: block; }
+      :global(.page) .keys-table tr.group { position: static; width: auto; height: auto; overflow: visible; clip-path: none; padding: 1.1rem 0 .4rem; }
+      :global(.page) .keys-table .group th { padding: 0; border: 0; }
+      .button { width: 100%; }
+    }
   </style>
 
   <script is:inline>
-    document.querySelectorAll('.copy').forEach((btn) => {
+    document.querySelectorAll('[data-copy]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const el = document.getElementById(btn.getAttribute('data-copy'));
         if (!el) return;
-        navigator.clipboard.writeText(el.innerText).then(() => {
-          const original = btn.textContent;
+        navigator.clipboard.writeText(el.textContent).then(() => {
+          const original = btn.dataset.says ??= btn.textContent;
           btn.textContent = 'Copied';
           setTimeout(() => { btn.textContent = original; }, 1500);
         });
       });
     });
   </script>
-</Base>
+</Reading>

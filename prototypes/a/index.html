@@ -1,0 +1,72 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lutaro: Sony Picture Profile &amp; Creative Look App</title><meta name="description" content="Keep your Sony Picture Profiles and Creative Looks in one library on iPhone and iPad, and write them to your camera over Wi-Fi or USB."><link rel="stylesheet" href="../shared/base.css">
+<style>
+body{background:#040405;color:#fff}
+.hero{position:relative}
+.art{position:relative}
+.art::after{content:'';position:absolute;top:0;right:0;width:46%;height:170px;background:linear-gradient(rgba(4,4,5,.86) 34%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 34%);mask-image:linear-gradient(90deg,transparent,#000 34%)}
+.art img{width:100%;height:auto;max-height:1000px;object-fit:cover;object-position:50% 30%;aspect-ratio:1440/770;-webkit-mask-image:linear-gradient(#000 88%,transparent 100%);mask-image:linear-gradient(#000 88%,transparent 100%)}
+.pitch{position:relative;display:grid;grid-template-columns:minmax(0,1.28fr) minmax(0,1fr);gap:28px 72px;margin-top:4px;padding-bottom:170px;align-items:start}
+.pitch>div{padding-top:8px}
+.pitch .say{color:#d9d3c8}
+.pitch .say b{font-weight:600;color:#fff}
+.buy{margin-top:28px;display:flex;align-items:center;gap:22px}
+.req{color:#b5afa5}
+
+.write{--bg:#f6b02c;--deep:#e0930f;--ink:#5a2b00;position:relative;background:var(--bg);color:var(--ink);margin-top:-110px;padding:170px 0 150px;clip-path:polygon(0 88px,100% 0,100% calc(100% - 88px),0 100%);overflow:hidden}
+.write .copy{position:relative;z-index:3;width:min(560px,46vw)}
+.write h2{color:#8a3300}
+.write .say{margin-top:14px}
+.ghost{position:absolute;z-index:0;inset:0;width:100%;height:100%;fill:none;stroke:#e79c14;stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
+.bank{position:absolute;z-index:1;right:max(-230px,-13vw);top:-30px;width:min(1240px,80vw);max-width:none;height:auto;filter:drop-shadow(0 46px 34px rgba(120,60,0,.34))}
+.mount{position:relative;z-index:2;margin-top:56px;width:min(500px,40vw);background:var(--deep);border-radius:30px;padding:58px 56px 34px;box-shadow:inset 0 2px 0 rgba(255,220,140,.55),inset 0 -3px 0 rgba(110,50,0,.22),0 26px 40px -18px rgba(110,50,0,.5)}
+.mount .ap{border-radius:10px;overflow:hidden;background:#fff;box-shadow:0 0 0 5px #c27a05,inset 0 0 0 1px #0002}
+.mount .ap img{width:100%;height:auto}
+.mount p{margin-top:24px;font-weight:600;font-size:18px;line-height:1.34;letter-spacing:-.022em;text-align:center;color:#4a2200}
+.mount .no{position:absolute;top:19px;left:30px;font-weight:700;font-size:17px}
+.mount .ar{position:absolute;top:23px;right:30px;border:7px solid transparent;border-left:12px solid currentColor;border-right:0}
+footer{padding:70px 0 80px}
+@media(max-width:900px){.pitch{grid-template-columns:1fr;gap:18px;padding-bottom:170px}.buy{flex-wrap:wrap}}
+@media(max-width:960px) and (min-width:701px){
+ :root{--gut:48px}
+ .write{clip-path:polygon(0 52px,100% 0,100% calc(100% - 52px),0 100%);margin-top:-80px;padding:130px 0 120px;display:flex;flex-direction:column} .write .wrap{display:contents}
+ .write .copy{order:1;width:auto;margin:0 48px;max-width:620px}
+ .bank{order:2;position:relative;flex:none;top:0;right:auto;left:40px;width:900px;margin:-150px 0 -236px}
+ .mount{order:3;width:440px;margin:0 48px} .ghost{display:none}
+}
+@media(max-width:700px){
+ .art{padding-top:44px} .art img{-webkit-mask-image:linear-gradient(transparent,#000 9%,#000 86%,transparent);mask-image:linear-gradient(transparent,#000 9%,#000 86%,transparent)}
+ .pitch{margin-top:-20px;padding-bottom:150px}
+ .write{padding:130px 0 100px;clip-path:polygon(0 36px,100% 0,100% calc(100% - 36px),0 100%);margin-top:-60px}
+ .write{display:flex;flex-direction:column} .write .wrap{display:contents} .ghost{display:none}
+ .write .copy{order:1;width:auto;margin:0 20px}
+ .bank{order:2;position:relative;flex:none;top:0;right:auto;left:-26px;width:650px;margin:-60px 0 -84px}
+ .mount{order:3;width:auto;margin:0 20px;padding:50px 34px 26px;border-radius:26px}
+ .art img{aspect-ratio:auto}
+}
+</style></head><body>
+<header><div class="wrap"><a class="brand" href="/"><img src="../shared/icon.avif" alt="" width="40" height="40">Lutaro</a><a class="nav-x" href="/setup/">Setup</a><a href="/compatibility/">Cameras</a><a href="/support/">Support</a></div></header>
+<main>
+<section class="hero">
+ <div class="art"><picture><source media="(max-width:700px)" srcset="hero-m.avif" width="1170" height="1345"><img src="hero.avif" width="2400" height="1369" fetchpriority="high" alt="A dark room seen from above. The Lutaro alpha stands on its glowing spectrum bar like a lamp, inside a ring of mounted slides, and every slide throws its own picture across the floor. One slide, Blue Hour, has left the ring."></picture></div>
+ <div class="wrap pitch">
+  <h1>Every look you’ve made, ready for your Sony camera.</h1>
+  <div>
+   <p class="say"><b>Lutaro</b> keeps your Picture Profiles and Creative Looks in one library, and writes the one you pick into the camera.</p>
+   <div class="buy"><a class="get" href="https://apps.apple.com/app/lutaro/id6799778506"><img src="../shared/app-store-white.svg" alt="Download on the App Store" width="168" height="56"></a>
+   <p class="req">Free for iPhone and iPad.<br>Requires iOS 18 or later.</p></div>
+  </div>
+ </div>
+</section>
+<section class="write">
+ <svg class="ghost" viewBox="0 0 1440 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M700 640C790 610 850 470 930 330S1090 170 1230 158 1440 150 1520 150"/><path d="M740 640C840 560 930 430 1010 330S1200 214 1320 200 1450 192 1520 190"/><path d="M670 640C740 600 790 420 860 270S1010 108 1130 104 1420 102 1520 102"/><circle cx="1230" cy="158" r="20"/></svg>
+ <img class="bank" src="bank.avif" width="1700" height="1511" loading="lazy" alt="An amber bank of numbered slots. The Blue Hour slide is dropping into slot 2.">
+ <div class="wrap">
+  <div class="copy"><h2>Drop it in slot&nbsp;2.</h2>
+  <p class="say">Or 4, we don’t mind. Pick a look, pick a slot, and Lutaro writes it to the camera. You never type a value into a menu.</p></div>
+  <figure class="mount"><span class="no" aria-hidden="true">22</span><span class="ar" aria-hidden="true"></span><div class="ap"><img src="ui-depth.avif" width="1040" height="838" loading="lazy" alt="Color depth sliders for Blue Hour in Lutaro: Blue +2, Cyan +2, Magenta −1."></div>
+  <p>This is Blue Hour up close. Its gamma, knee, color depth and detail all go over together.</p></figure>
+ </div>
+</section>
+</main>
+<footer><div class="wrap"><nav aria-label="Footer"><a href="/setup/">Setup</a><a href="/compatibility/">Cameras</a><a href="/format/">Profile format</a><a href="/support/">Support</a><a href="/privacy/">Privacy</a></nav>
+<p>Lutaro is an independent app, not affiliated with or endorsed by Sony. Sony and α are trademarks of Sony Group Corporation or its affiliates. Apple, the Apple logo, iPhone and iPad are trademarks of Apple Inc. App Store is a service mark of Apple Inc.</p></div></footer></body></html>

@@ -3,7 +3,7 @@
  * Checks every internal link in the built site.
  *
  * Astro's `base` prefix makes it easy to ship an href that 404s only in
- * production (a missing `/Lutaro-Site` prefix works fine in dev), so this runs
+ * production (a missing prefix works fine in dev), so this runs
  * over `dist/` and resolves each internal href to a real file or a real `id=`
  * on the target page. External links are listed, never fetched - the build must
  * stay offline and deterministic.
@@ -31,7 +31,7 @@ const anchors = new Map(
   ]),
 );
 
-/** `dist/setup/index.html` is served at `/Lutaro-Site/setup/`. */
+/** `dist/setup/index.html` is served at `/setup/`, after the base. */
 const servedPath = (file) => {
   const url = '/' + file.replace(/index\.html$/, '').replace(/\.html$/, '');
   return url.replace(/\/{2,}/g, '/');

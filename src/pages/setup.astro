@@ -1,19 +1,41 @@
 ---
-import Base from '../layouts/Base.astro';
+import Menu from '../components/Menu.astro';
+import Reading from '../layouts/Reading.astro';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const contents = [
+  { href: '#wifi', text: '1. Put the camera on your Wi-Fi network' },
+  { href: '#away-from-home', text: '2. Connecting away from home' },
+  { href: '#pc-remote', text: '3. Turn on PC Remote' },
+  { href: '#access-auth', text: '4. Access Authentication: with or without a password' },
+  { href: '#pairing', text: '5. Pairing (only when Access Authen. is Off)' },
+  { href: '#usb', text: '6. USB cable' },
+  { href: '#troubleshooting', text: '7. If something doesn’t work' },
+  { href: '#support', text: 'Questions?' },
+];
 ---
-<Base
+<Reading
   title="Lutaro - Camera Setup Guide"
-  description="How to set up your Sony camera for Lutaro: Wi-Fi, Bluetooth, PC Remote, Access Authentication, pairing, and USB on iPhone, iPad, and Mac. With the exact menu path for every setting."
+  description="How to set up your Sony camera for Lutaro on iPhone, iPad and Mac: Wi-Fi, Bluetooth, PC Remote, Access Authentication and pairing, plus USB for iPhone and iPad. With the exact menu path for every setting."
+  tone="turquoise"
+  ghost="lens"
+  contents={contents}
 >
-  <h1>Set up your Sony camera for Lutaro</h1>
-  <p class="meta">Menu paths verified against Sony's official α6700 Help Guide · July 2026</p>
+  <Fragment slot="title">
+    <h1>Set up your Sony camera for Lutaro</h1>
+    <p class="meta">Menu paths checked against Sony’s official Help Guides · December 2026</p>
+  </Fragment>
 
   <p>
-    Lutaro connects to your camera in the same way as Sony's own software:
-    over Wi-Fi using the camera's <strong>PC Remote</strong> setting, or
-    through a USB cable. Both work on iPhone, iPad, and Mac. This guide
-    shows every camera setting you need, with the exact menu path for each.
+    Lutaro connects to your camera in the same way as Sony’s own software:
+    over Wi-Fi using the camera’s <strong>PC Remote</strong> setting, or
+    through a USB cable. USB is for iPhone and iPad. The Mac connects over
+    Wi-Fi. This guide shows every camera setting you need, with the exact
+    menu path for each.
+  </p>
+  <p>
+    If this is your first time, <a href={`${base}/help/ways-to-connect/`}>choose
+    the way to connect</a> that fits where you are. If something isn’t working,
+    <a href={`${base}/help/`}>search the help</a>.
   </p>
   <p>
     To see which cameras work, and what each one supports, go to the <a
@@ -21,74 +43,79 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   </p>
 
   <div class="note">
-    <strong>Two sets of menu names.</strong> Newer cameras (a9&nbsp;III,
-    α1&nbsp;II, ZV-E1, and recent firmware on the a7&nbsp;IV, a7R&nbsp;V,
-    and α1) renamed two menus: <em>Cnct./PC&nbsp;Remote → PC&nbsp;Remote
-    Function</em> is now <em>Cnct./Remote&nbsp;Sht. → Remote Shoot
-    Function</em>. The α6700 and older cameras keep the old names. This
-    guide shows both. Every other menu name is the same.
+    <strong>Two sets of menu names.</strong> The α6700, α7C&nbsp;II and α7CR
+    say <em>Cnct./PC&nbsp;Remote → PC&nbsp;Remote Function</em>. Most other
+    recent cameras say <em>Cnct./Remote&nbsp;Sht. → Remote Shoot
+    Function</em>. Both mean the same. <a
+    href={`${base}/help/sony-menu-names/`}>All names, by camera</a>.
   </div>
 
-  <h2 id="wifi">1. Put the camera on your Wi-Fi network</h2>
+  <h2 id="wifi"><span class="number">1.</span> Put the camera on your Wi-Fi network</h2>
   <p>
-    Camera and device (iPhone, iPad, or Mac) must be on the same Wi-Fi
+    Camera and device (iPhone, iPad or Mac) must be on the same Wi-Fi
     network.
   </p>
-  <span class="path">MENU → Network → Wi-Fi → Wi-Fi Connect = On</span>
+  <Menu path="Network → Wi-Fi → Wi-Fi Connect = On" />
   <p>
-    The camera searches for networks. If yours is not listed, use
+    The camera searches for networks. If yours isn’t listed, use
     <strong>WPS Push</strong> (press the WPS button on your router), or
     <strong>Access Point Set.</strong> to type the network name and password
     by hand. Both are in the same Wi-Fi menu.
   </p>
   <div class="note">
-    Recent firmware (α6700 2.00 and later) works only with WPA2 and WPA3
-    networks. The camera will not join older WPA or WEP networks.
+    With recent camera software (α6700 2.00 and later) the camera doesn’t join
+    older WPA or WEP networks. Set your router to WPA2 or WPA3.
   </div>
 
-  <h2 id="away-from-home">2. Connecting away from home</h2>
+  <h2 id="away-from-home"><span class="number">2.</span> Connecting away from home</h2>
   <p>
-    No router nearby? Lutaro can still connect. The easiest way is
-    Bluetooth: Lutaro asks the camera to start its own hotspot, then joins
-    it for you. If nothing else works, you can always type the camera's IP
-    address by hand.
+    Lutaro can also connect without a router. On iPhone and iPad, the
+    easiest way without a cable is Bluetooth: Lutaro asks the camera to start its
+    own hotspot, then joins it for you.
   </p>
   <div class="note">
-    <strong>Camera's own hotspot: try 5&nbsp;GHz first.</strong> If your
-    camera supports 5&nbsp;GHz, try it first for the camera's own hotspot,
-    whether Lutaro starts it over Bluetooth or you join it by hand. It may
-    help your device reconnect faster. If you can't see the camera's hotspot,
-    try 2.4&nbsp;GHz instead.
-    <span class="path">MENU → Network → Wi-Fi → Wi-Fi Frequency Band → 5GHz</span>
+    <strong>Try 5&nbsp;GHz first.</strong> If your camera has it, your device
+    may reconnect to the camera’s own hotspot faster, whether Lutaro starts it
+    or you join it by hand. If you can’t see the hotspot, go back to
+    2.4&nbsp;GHz.
+    <Menu path="Network → Wi-Fi → Wi-Fi Frequency Band = 5GHz" />
   </div>
 
-  <h3 id="bluetooth">Bluetooth (easiest): Lutaro starts the camera's hotspot</h3>
+  <h3 id="bluetooth">Bluetooth: Lutaro starts the camera’s hotspot</h3>
   <p>
     On iPhone and iPad, Lutaro can use Bluetooth to tell the camera to start
-    its own Wi-Fi hotspot, then connect through it. This is how Sony's
-    Creators' App connects too. Set it up once on the camera:
+    its own Wi-Fi hotspot, then connect through it. For this, <em>Wi-Fi
+    Connect</em> (step 1) must be <strong>Off</strong>. If it’s on, the
+    camera looks for your network and doesn’t start its own. Turn on <a
+    href="#pc-remote">PC Remote</a> too. Then set this up once on the camera:
   </p>
-  <span class="path">MENU → Network → Bluetooth → Bluetooth Function = On</span>
-  <span class="path">MENU → Network → Bluetooth → Pairing</span>
+  <Menu path="Network → Bluetooth → Bluetooth Function = On" />
+  <Menu path="Network → Bluetooth → Bluetooth Rmt Ctrl = Off" />
+  <Menu path="Network → Bluetooth → Pairing" />
   <p>
-    Open <em>Pairing</em> on the camera. Then start the Bluetooth connection
-    in Lutaro and confirm the message on the camera screen. You can also let
-    Lutaro <em>wake</em> a camera that is switched off:
+    Open <em>Pairing</em> on the camera first. Then tap the camera in Lutaro.
+    Your iPhone or iPad asks to pair: tap <strong>Pair</strong>. When it asks
+    to join the camera’s Wi-Fi, tap <strong>Join</strong>. <a
+    href={`${base}/help/camera-hotspot/`}>Every step, one by one</a>.
   </p>
-  <span class="path">MENU → Network → Cnct./PC Remote → Cnct. while Power OFF = On</span>
+  <p>You can also let Lutaro <em>wake</em> a camera that’s switched off:</p>
+  <Menu path="α6700, α7C II, α7CR | Network → Cnct./PC Remote → Cnct. while Power OFF = On" />
+  <Menu path="Most other recent cameras | Network → Cnct./Remote Sht. → Cnct. while Power OFF = On" />
   <div class="note">
-    When you connect through the camera's own hotspot, leave <em>Wi-Fi
-    Connect</em> (step 1) <strong>off</strong>. The hotspot needs it off. A
-    camera woken by Bluetooth starts in hotspot mode. It will not join your
-    home Wi-Fi until you turn that on yourself.
+    A camera woken by Bluetooth usually starts its own hotspot, even at home.
+    Turn its power switch on before you write looks, or the camera forgets
+    them. If you use photo location in Lutaro Pro, leave <em>Cnct. while Power
+    OFF</em> off instead: <a href={`${base}/help/wake-camera/`}>how to
+    choose</a>.
   </div>
 
-  <h3>Camera as its own access point (manual)</h3>
-  <p>No Bluetooth pairing? Turn the camera into a Wi-Fi access point from its own menu and join it directly:</p>
-  <span class="path">MENU → Network → Cnct./PC Remote → PC Remote Function → Wi-Fi Direct Info</span>
+  <h3>Join the camera’s own Wi-Fi by hand</h3>
+  <p>Without Bluetooth, you can start the camera’s Wi-Fi from its own menu and join it directly:</p>
+  <Menu path="α6700, α7C II, α7CR | Network → Cnct./PC Remote → PC Remote Function → Wi-Fi Direct Info." />
+  <Menu path="Most other recent cameras | Network → Cnct./Remote Sht. → Remote Shoot Function → Wi-Fi Direct Info." />
   <p>
-    That screen shows the camera's own network name and password. Join it
-    from your iPhone's Wi-Fi settings. In this mode the camera is always at
+    That screen shows the camera’s own network name and password. Join it
+    from the Wi-Fi settings of your iPhone, iPad or Mac. In this mode the camera is always at
     <strong>192.168.122.1</strong>, and Lutaro finds it there automatically.
   </p>
 
@@ -97,97 +124,101 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     Turn on Personal Hotspot on your iPhone and keep the Personal Hotspot
     screen open so the camera can find it, then join it from the camera:
   </p>
-  <span class="path">MENU → Network → Wi-Fi → Access Point Set.</span>
+  <Menu path="Network → Wi-Fi → Wi-Fi Connect = On" />
+  <Menu path="Network → Wi-Fi → Access Point Set." />
   <p>
-    The default iPhone hotspot settings work on the α6700. Nothing to
-    change.
+    The iPhone’s default hotspot settings work with the α6700.
   </p>
   <div class="note">
-    <strong>Camera can't see the hotspot?</strong> Set
-    <span class="path">MENU → Network → Wi-Fi → Wi-Fi Frequency Band</span>
-    to 2.4&nbsp;GHz on the camera. If your iPhone has <em>Maximize
-    Compatibility</em> in the Personal Hotspot settings, turn that on too.
+    <strong>Camera can’t see the hotspot?</strong> Go back to the Personal
+    Hotspot screen and search again on the camera. If your iPhone has
+    <em>Maximize Compatibility</em> there, turn it on. The camera’s
+    <em>Wi-Fi Frequency Band</em> setting doesn’t help here: Sony says it is
+    only for the camera’s own Wi-Fi.
   </div>
 
-  <h3>Manual IP entry</h3>
+  <h3>Type the camera’s IP address</h3>
   <p>
-    This works in every mode, and is what to try if a scan does not find the
-    camera. When the camera is its own access point, the address is always
-    <strong>192.168.122.1</strong>. On a hotspot or a shared network, look
-    up the camera's current IP address in its own network settings screen.
-    Then enter it in Lutaro under <strong>Enter IP Manually</strong>.
+    If your device and the camera are on the same network but the scan finds nothing,
+    type the camera’s address. When you use the camera’s own Wi-Fi, the address is always
+    <strong>192.168.122.1</strong>. On a hotspot or a shared network, the camera shows its current address
+    under <em>Network → Wi-Fi → Display Wi-Fi Info.</em>
+    Then enter it in Lutaro under <strong>Enter IP Manually</strong>
+    (on a Mac, <strong>Connect by IP address…</strong>).
   </p>
 
-  <h2 id="pc-remote">3. Turn on PC Remote</h2>
-  <p>This is the switch that lets Lutaro connect at all.</p>
+  <h2 id="pc-remote"><span class="number">3.</span> Turn on PC Remote</h2>
+  <p>
+    This is the switch that lets Lutaro connect at all. Most cameras call it
+    Remote Shooting.
+  </p>
   <div class="overflow">
-    <table>
-      <tr><th>Bodies</th><th>Menu path</th></tr>
-      <tr>
-        <td>α6700 and most earlier bodies</td>
-        <td>MENU → Network → Cnct./PC Remote → PC Remote Function →
-            PC Remote = <strong>On</strong></td>
+    <table class="menu-table" role="table">
+      <tr role="row"><th role="columnheader">Camera</th><th role="columnheader">Menu path</th></tr>
+      <tr role="row">
+        <td role="cell">α6700, α7C II, α7CR</td>
+        <td role="cell"><Menu path="Network → Cnct./PC Remote → PC Remote Function → PC Remote = On" /></td>
       </tr>
-      <tr>
-        <td>a9 III, α1 II, ZV-E1, updated a7 IV / a7R V / α1</td>
-        <td>MENU → Network → Cnct./Remote Sht. → Remote Shoot Function →
-            Remote Shooting = <strong>On</strong></td>
+      <tr role="row">
+        <td role="cell">Most other recent cameras</td>
+        <td role="cell"><Menu path="Network → Cnct./Remote Sht. → Remote Shoot Function → Remote Shooting = On" /></td>
       </tr>
     </table>
   </div>
   <div class="note">
-    The camera turns off Wi-Fi when it sleeps. If Lutaro cannot find it,
-    wake the camera by half-pressing the shutter button, then scan again.
+    The camera turns off Wi-Fi when it sleeps. If Lutaro can’t find it, wake the camera by half-pressing the shutter button, then scan again.
   </div>
 
-  <h2 id="access-auth">4. Access Authentication - with or without a password</h2>
+  <h2 id="access-auth"><span class="number">4.</span> Access Authentication: with or without a password</h2>
   <p>
     Sony cameras can protect remote connections with a user name and
     password. The setting is called <strong>Access Authen.</strong> It is in
     the same place on both menu versions:
   </p>
-  <span class="path">MENU → Network → Network Option → Access Authen. Settings → Access Authen.</span>
+  <Menu path="Network → Network Option → Access Authen. Settings → Access Authen." />
   <ul>
     <li>
-      <strong>On</strong> - the connection is encrypted. Lutaro asks for the
-    camera's user name and password. Sony recommends this.
+      <strong>On:</strong> the camera asks for a user name and password, and the
+    connection is encrypted. Sony recommends this.
     </li>
     <li>
-      <strong>Off</strong> - no password and no encryption. Instead you
+      <strong>Off:</strong> no password and no encryption. Instead you
     approve each new device once on the camera (<a
     href="#pairing">pairing</a>, below). Sony warns that other people can
     read this connection.
     </li>
   </ul>
+  <p>Either way, use a network you trust.</p>
 
   <h3>Where to find the user name and password</h3>
-  <span class="path">MENU → Network → Network Option → Access Authen. Info</span>
+  <Menu path="Network → Network Option → Access Authen. Info" />
   <p>
-    This screen shows the camera's user name, password, MAC address, and
+    This screen shows the camera’s user name, password, MAC address and
     fingerprint. The camera creates these at the factory. You can change
     them, or make a new password, under <em>Access Authen. Settings</em>.
     Type the user name and password into Lutaro exactly as shown.
   </p>
   <div class="note">
     If you make a new password, saved connections in Lutaro will fail until
-    you enter it. The app tells you when this happens.
+    you enter it. The camera’s security key can change too, and Lutaro asks if
+    you trust the new one. After a new password, that’s normal.
   </div>
 
-  <h2 id="pairing">5. Pairing (only when Access Authen. is Off)</h2>
+  <h2 id="pairing"><span class="number">5.</span> Pairing (only when Access Authen. is Off)</h2>
   <p>
     With Access Authen. <strong>Off</strong>, you must approve the first
     connection from each new device on the camera itself:
   </p>
   <div class="overflow">
-    <table>
-      <tr><th>Bodies</th><th>Menu path</th></tr>
-      <tr>
-        <td>α6700 and most earlier bodies</td>
-        <td>MENU → Network → Cnct./PC Remote → PC Remote Function → Pairing</td>
+    <table class="menu-table" role="table">
+      <tr role="row"><th role="columnheader">Camera</th><th role="columnheader">Menu path</th></tr>
+      <tr role="row">
+        <td role="cell">α6700, α7C II, α7CR</td>
+        <td role="cell"><Menu path="Network → Cnct./PC Remote → PC Remote Function → Pairing" /></td>
       </tr>
-      <tr>
-        <td>a9 III, α1 II, ZV-E1, updated a7 IV / a7R V / α1</td>
-        <td>MENU → Network → Cnct./Remote Sht. → Remote Shoot Function → Pairing</td>
+      <tr role="row">
+        <td role="cell">Most other recent cameras</td>
+        <td role="cell"><Menu path="Network → Cnct./Remote Sht. → Remote Shoot Function → Pairing" /></td>
       </tr>
     </table>
   </div>
@@ -200,84 +231,113 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     The camera remembers up to 20 paired devices. If the list is full, or
     after you reset the camera, clear it and pair again:
   </p>
-  <span class="path">MENU → Network → Network Option → Reset Network Set.</span>
+  <Menu path="Network → Network Option → Reset Network Set." />
   <div class="note">
-    Reset Network Set. clears <em>all</em> network settings, including saved
-    Wi-Fi networks. You will need to do step 1 again.
+    Reset Network Set. clears <em>all</em> network settings, including Wi-Fi
+    networks and Bluetooth pairings. Do steps 1 and 3 again. Access Authen.
+    (step 4) should be back On: turn it Off before you pair.
   </div>
 
-  <h2 id="usb">6. USB cable</h2>
+  <h2 id="usb"><span class="number">6.</span> USB cable</h2>
   <p>
-    Lutaro can connect over a USB cable instead of Wi-Fi, on iPhone, iPad,
-    and Mac. No network, no pairing, and no password. Set the camera's USB
-    mode to remote control:
+    On iPhone and iPad, Lutaro can connect over a USB cable instead of
+    Wi-Fi. A cable needs no network, pairing or password. Set the camera’s USB mode to remote control:
   </p>
-  <span class="path">MENU → Setup → USB → USB Connection Mode → PC Remote</span>
+  <Menu path="α6700, α7C II, α7CR | Setup → USB → USB Connection Mode = PC Remote" />
+  <Menu path="Most other recent cameras | Setup → USB → USB Connection Mode = Remote Shooting" />
+  <Menu path="α7 V, α7R VI | Setup → USB → USB Cnct Mode (PORT1) = Remote Shoot/Trn." />
+  <Menu path="FX2 | Setup → USB → USB Connection Mode = Remote Shoot/Trn." />
   <p>
     If USB Connection Mode is set to <em>Sel. When Connect</em>, the camera
-    asks every time you plug in the cable. Choose <strong>Remote Shoot (PC
-    Remote)</strong>.
+    asks every time you plug in the cable. Choose <strong>Remote Shoot (PC Remote)</strong>, <strong>Remote
+    Shooting</strong> or <strong>Remote Shoot/Trn.</strong> Then tap the camera in Lutaro. Plugging in the cable
+    doesn’t connect on its own.
   </p>
   <div class="note">
-    Use a <strong>data</strong> cable, not a charging-only cable. On iPhone
-    or iPad you need a USB-C port or a USB-C camera adapter. Steps 1, 4, and
-    5 (Wi-Fi, Access Authen., pairing) do not apply over a cable. The <a
-    href={`${base}/compatibility/`}>camera list</a> shows which cameras work
-    over USB.
+    Use a <strong>data</strong> cable. Some cables only charge. Your iPhone or
+    iPad needs a USB-C port. We haven’t tested adapters.
   </div>
+  <p>
+    You can skip steps 1, 4 and 5 (Wi-Fi, Access Authen. and pairing) with a
+    cable. The <a href={`${base}/compatibility/`}>camera list</a> shows which
+    cameras work over USB.
+  </p>
 
-  <h2 id="troubleshooting">7. If something does not work</h2>
+  <h2 id="troubleshooting"><span class="number">7.</span> If something doesn’t work</h2>
   <ul>
     <li>
-      <strong>Camera not found on Wi-Fi</strong> - it is probably asleep,
-    because the camera turns off Wi-Fi when idle. Wake it, check it is on
-    the same network, and check that PC Remote (step 3) is On.
+      <strong>Camera not found on Wi-Fi:</strong> it’s probably asleep, because the camera turns off Wi-Fi when idle. Wake it, check it is on
+    the same network, and check that PC Remote (step 3) is On. Also check that
+    Lutaro may use your local network: on iPhone and iPad in <strong>Settings ▸
+    Apps ▸ Lutaro</strong>, on a Mac in <strong>System Settings ▸ Privacy &amp;
+    Security ▸ Local Network</strong>.
     </li>
     <li>
-      <strong>Scan finds nothing away from home</strong> - with no local
-      network, Lutaro shows a "No Local Network" screen and still checks any
-      recently-connected camera. The simplest fix is a
-      <a href="#usb">USB cable</a>, which needs no network at all. Otherwise
-      use one of the four <a href="#away-from-home">away-from-home options</a>:
-      Bluetooth, camera-as-access-point, Personal Hotspot, or manual IP entry.
+      <strong>Scan finds nothing away from home:</strong> without Wi-Fi, Lutaro shows “No Network to Search”. On iPhone and iPad, the simplest fix is a
+      <a href="#usb">USB cable</a>, which needs no network at all. On a Mac,
+      or without a cable, use one of the
+      <a href="#away-from-home">away-from-home options</a>: Bluetooth (iPhone
+      and iPad only), the camera’s own Wi-Fi or Personal Hotspot.
     </li>
     <li>
-      <strong>"Camera is busy"</strong> - another app is already connected.
-    Close Imaging Edge Desktop, Creators' App, or any other Sony remote
+      <strong>“Camera is busy”, or the connection closes at once:</strong>
+    another app may already be connected.
+    Close Imaging Edge Desktop, Creators’ App or any other Sony remote
     software, then try again. A Sony camera allows only one connection at a
     time.
     </li>
     <li>
-      <strong>Wrong user name or password</strong> - check them again on the
+      <strong>Wrong user name or password:</strong> check them again on the
     camera under <em>Network → Network Option → Access Authen. Info</em>.
     Capital letters matter.
     </li>
     <li>
-      <strong>"Fingerprint changed"</strong> - this appears after you reset
-    the camera or its network settings, or if a different camera answers at
-    the same address. If you did reset the camera, or this really is another
-    camera, accept the new fingerprint. If not, check your network.
+      <strong>“Camera’s security key changed”:</strong> this appears after you
+    reset the camera, update its software or make a new password. If you did
+    one of these, tap <strong>Trust New Key &amp; Reconnect</strong> (Mac:
+    <strong>Trust and Connect</strong>). If not, choose <strong>Not Now</strong> (Mac:
+    <strong>Don’t Connect</strong>) and <a
+    href={`${base}/help/security-key-changed/`}>check the fingerprint</a>.
     </li>
     <li>
-      <strong>No pairing message on the camera</strong> - open the
+      <strong>“The camera is still releasing its previous secure
+    session”:</strong> this happens after you disconnect. Wait about a minute and
+    try again.
+    </li>
+    <li>
+      <strong>Asked for a password, but the camera has none:</strong> PC
+    Remote (step 3) is probably off.
+    </li>
+    <li>
+      <strong>No pairing message on the camera:</strong> open the
     <em>Pairing</em> menu (step 5) on the camera <em>before</em> you connect
     from Lutaro.
     </li>
     <li>
-      <strong>Camera will not wake over Bluetooth</strong> - you need all
+      <strong>Camera won’t wake over Bluetooth:</strong> you need all
     three: <em>Bluetooth Function</em> On, the camera paired with this phone
     (<a href="#bluetooth">above</a>), and <em>Cnct. while Power OFF</em> On.
     If the Bluetooth connection keeps failing at once, the pairing may be
-    out of date. Forget the camera in your iPhone's Bluetooth settings, then
+    out of date. Forget the camera in your iPhone’s Bluetooth settings, then
     pair again from <em>Network → Bluetooth → Pairing</em>.
     </li>
     <li>
-      <strong>Cannot join the camera's hotspot</strong> - look for a Wi-Fi
-    message on your phone and allow it. If your phone cannot see the hotspot
-    at all, fall back to 2.4&nbsp;GHz: set <em>Network → Wi-Fi → Wi-Fi
+      <strong>Can’t join the camera’s hotspot:</strong> look for a Wi-Fi
+    message on your phone and allow it. If your phone can’t see the hotspot
+    at all, go back to 2.4&nbsp;GHz: set <em>Network → Wi-Fi → Wi-Fi
     Frequency Band</em> to 2.4GHz on the camera.
     </li>
   </ul>
+  <p>
+    More answers: <a href={`${base}/help/camera-not-found/`}>camera not
+    found</a>, <a href={`${base}/help/password-problems/`}>password
+    problems</a>, <a href={`${base}/help/bluetooth-problems/`}>Bluetooth and
+    hotspot</a>, <a href={`${base}/help/usb-problems/`}>USB</a>, <a
+    href={`${base}/help/picture-profile-greyed-out/`}>Picture Profile greyed
+    out</a>, <a href={`${base}/help/writing-to-memory-card/`}>“Writing to
+    memory card”</a>, or <a href={`${base}/help/error-messages/`}>what a
+    message means</a>.
+  </p>
 
   <h2 id="support">Questions?</h2>
   <p>
@@ -288,12 +348,24 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   </p>
 
   <p class="meta" style="margin-top: 3rem; font-size: 0.85em;">
-    The menu names are Sony's. They were checked against the official <a
+    The menu names are Sony’s. They were checked against the official <a
     href="https://helpguide.sony.net/ilc/2320/v1/en/">α6700 Help Guide</a>
-    in July 2026, and against the a9&nbsp;III, α1&nbsp;II, and ZV-E1 guides
-    for the newer names. Sony may rename menus in future firmware. If a path
-    does not match your camera, check the <a
+    and the guides of the other recent models in December 2026. Sony may rename menus in future camera software. If a path
+    doesn’t match your camera, check the <a
     href="https://www.sony.net/electronics/support/">help guide for your
     model</a>.
   </p>
-</Base>
+
+  <style is:global>
+    .menu-table td:first-child { width: 11rem; font-weight: 600; }
+    .menu-table td .path { margin: 0; padding: .55rem .8rem .6rem; font-size: .9375rem; }
+    .note .path { margin: .7rem 0 0; }
+    @media (max-width: 700px) {
+      .page .menu-table :is(tbody, tr, td) { display: block; width: auto; padding: 0; border: 0; }
+      .page .menu-table { display: block; }
+      .menu-table tr:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .page .menu-table td:first-child { padding: .9rem 0 .4rem; }
+      .menu-table td .path { padding: .7rem 1rem .4rem; font-size: 1rem; }
+    }
+  </style>
+</Reading>

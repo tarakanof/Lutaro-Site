@@ -1,0 +1,123 @@
+---
+/**
+ * White balance follow, as an object: the camera from behind, with a dial for the Picture Profiles, a rear screen and a
+ * bead on a Kelvin scale, and an iPhone with the app lying beside it. Scrolling turns the dial from PP1 to PP3, then the rear
+ * screen shows Cape Gold and the app marks it active, then the bead runs to 7800 K and the app's white balance follows. The
+ * whole group stays in place while that happens, so cause and effect are in one view.
+ *
+ * Flat pictures lie on top of each other. The dial is one of them, tilted into the camera of the Blender scene, so turning it
+ * is a plain rotation under light that stands still. What else changes has one animation each, so nothing can get out of step.
+ * The base shows both objects after the switch. Two pieces of the iPhone's screen from before it lie on top and leave one after
+ * the other. Without scroll timelines, or under reduced motion, it all stands still after the switch.
+ *
+ * follow.json comes from blender/follow_pack.py: places in fractions of the scene, lengths in hundredths of its width.
+ */
+import type { ImageMetadata } from 'astro';
+import Pic from './Pic.astro';
+import data from '../assets/home/follow.json';
+import base from '../assets/home/follow.webp';
+import first from '../assets/home/follow-first.webp';
+import shade from '../assets/home/follow-shade.webp';
+import bead from '../assets/home/follow-bead.webp';
+import glass from '../assets/home/follow-glass.webp';
+import firstPhone from '../assets/home/follow-m-first.webp';
+import shadePhone from '../assets/home/follow-m-shade.webp';
+import beadPhone from '../assets/home/follow-m-bead.webp';
+import glassPhone from '../assets/home/follow-m-glass.webp';
+import basePhone from '../assets/home/follow-m.webp';
+import dial from '../assets/home/follow-dial.webp';
+import slots from '../assets/home/follow-slots.webp';
+import balance from '../assets/home/follow-balance.webp';
+import slotsPhone from '../assets/home/follow-m-slots.webp';
+import balancePhone from '../assets/home/follow-m-balance.webp';
+
+const pc = (v: number) => `${+(v * 100).toFixed(3)}%`;
+const parts = ['base', 'first', 'shade', 'bead', 'glass', 'slots', 'balance'] as const;
+const vars = (d: typeof data.desktop, p: string) => {
+  const list: Record<string, string> = {
+    ratio: `${d.ratio}`, lens: `${d.lens}cqw`, size: `${d.size}cqw`, 'at-x': `${d.at[0]}cqw`, 'at-y': `${d.at[1]}cqw`,
+    tilt: `matrix3d(${d.tilt.join(',')})`, 'roll-x': `${d.roll.x}%`, 'roll-y': `${d.roll.y}%`, 'roll-s': `${d.roll.scale}`, 'roll-o': `${d.roll.origin[0]}% ${d.roll.origin[1]}%`,
+  };
+  for (const name of parts) d[name].forEach((v, i) => { list[`${name}-${'xywh'[i]}`] = pc(v); });
+  return Object.entries(list).map(([k, v]) => `--${p}${k}:${v}`).join(';');
+};
+const names = ['ratio', 'lens', 'size', 'at-x', 'at-y', 'tilt', 'roll-x', 'roll-y', 'roll-s', 'roll-o', ...parts.flatMap((n) => ['x', 'y', 'w', 'h'].map((k) => `${n}-${k}`))];
+const pick = (p: string) => names.map((n) => `--${n}:var(--${p}${n})`).join(';');
+const rules = `.stage{${pick('l-')}}@media (max-width: 700px){.stage{${pick('p-')}}}`;
+// how wide a part is on the screen, and the picture sizes that fit it
+const share = (n: number) => `(max-width: 700px) ${Math.round(104 * n)}vw, max(min(${Math.round(69 * n)}vw, ${Math.round(1171 * n)}px), ${Math.round(61 * n)}vw)`;
+const own = (src: ImageMetadata) => [.25, .33, .52, .67, .82, 1].map((k) => Math.round(src.width * k));
+const layers = [
+  { name: 'first', src: first, small: firstPhone, quality: 74 },
+  { name: 'shade', src: shade, small: shadePhone, quality: 66 },
+  { name: 'bead', src: bead, small: beadPhone, quality: 78 },
+  { name: 'glass', src: glass, small: glassPhone, quality: 70 },
+  { name: 'slots', src: slots, small: slotsPhone, quality: 72 },
+  { name: 'balance', src: balance, small: balancePhone, quality: 72 },
+] as const;
+---
+<div class="follow">
+ <div class="hold">
+  <slot />
+  <div class="stage" style={`${vars(data.desktop, 'l-')};${vars(data.mobile, 'p-')}`} role="img"
+    aria-label="The back of an ivory and plum camera. Its dial stands at PP3, and the rear screen shows Cape Gold, a mountain in evening light. A red marker on a color scale has moved from Coastline, 5700 K, to Cape Gold, 7800 K. Beside the camera lies an iPhone with Lutaro’s Camera screen: PP3, Cape Gold, is active, the white balance reads 7800K, A3.5, and Companion is following it.">
+    <Pic src={base} quality={72} widths={[1200, 1700, 2300, 2900, 3500, 4200, base.width]} sizes={share(data.desktop.base[2])} mobile={{ src: basePhone, quality: 68, widths: [750, 1130, 1365, 1620, basePhone.width], sizes: `${Math.round(104 * data.mobile.base[2])}vw` }} class="base" alt="" />
+    <div class="plane"><Pic src={dial} quality={74} widths={[270, 320, 480, 700, 1000]} sizes={share(data.desktop.size / 100)} class="dial" alt="" /></div>
+    {layers.map(({ name, src, small, quality }) => (
+      <Pic src={src} quality={quality} widths={own(src)} sizes={share(data.desktop[name][2])} mobile={{ src: small, widths: own(small).slice(2), sizes: `${Math.round(104 * data.mobile[name][2])}vw` }} class={name} alt="" />
+    ))}
+  </div>
+ </div>
+</div>
+<style is:inline set:html={rules} />
+<style>
+  /* lengths, worked out once for the whole group: inside the picture's frame cqw means something else */
+  @property --stage { syntax: '<length>'; inherits: true; initial-value: 0px; }
+  @property --rest { syntax: '<length>'; inherits: true; initial-value: 0px; }
+  @property --play { syntax: '<length>'; inherits: true; initial-value: 0px; }
+  /* --stage is the width of the camera's frame; the camera covers 3 to 97 % of it from side to side, 10 to 90 % from top to bottom.
+     The iPhone lies to the right of the frame, and the window's edge cuts its lower corner. --high goes down to the active slot on it, its lower end reaches below. --rest is where the group stands while it is held, --play how far the page scrolls meanwhile. */
+  .follow { --type: clamp(2.75rem, 5.1vw, 4.875rem); --lines: calc(2 * .98 * var(--type)); --gap: 2.25rem; --stage: min(36.15vw + 37.25cqw, max(24rem, 100svh - var(--lines) - var(--gap) - 1.75rem) * 1.68); --high: calc(var(--stage) * .595); --all: calc(var(--lines) + var(--gap) + var(--high));
+    --rest: max(.875rem, (100svh - var(--all)) / 2); --play: 55svh; }
+  .hold { display: grid; row-gap: var(--gap); }
+  .hold > :global(h2) { font-size: var(--type); }
+  .hold > :global(h2 span) { display: block; white-space: nowrap; }
+  .stage { position: relative; container-type: size; width: var(--stage); aspect-ratio: var(--ratio); margin: calc(var(--stage) * -.061) 0 calc(var(--stage) * -.061) calc(var(--stage) * -.045 - 4.6cqw); pointer-events: none; }
+  .stage :global(img) { display: block; width: 100%; height: 100%; max-width: none; }
+  .stage > :global(picture) { position: absolute; }
+  .stage :global(.base) { left: var(--base-x); top: var(--base-y); width: var(--base-w); height: var(--base-h); }
+  .stage :global(.first) { left: var(--first-x); top: var(--first-y); width: var(--first-w); height: var(--first-h); opacity: 0; }
+  .stage :global(.slots) { left: var(--slots-x); top: var(--slots-y); width: var(--slots-w); height: var(--slots-h); opacity: 0; }
+  .stage :global(.balance) { left: var(--balance-x); top: var(--balance-y); width: var(--balance-w); height: var(--balance-h); opacity: 0; }
+  .stage :global(.shade) { left: var(--shade-x); top: var(--shade-y); width: var(--shade-w); height: var(--shade-h); }
+  .stage :global(.bead) { left: var(--bead-x); top: var(--bead-y); width: var(--bead-w); height: var(--bead-h); }
+  .stage :global(.glass) { left: var(--glass-x); top: var(--glass-y); width: var(--glass-w); height: var(--glass-h); }
+  /* the plane of the dial, seen by the scene's camera */
+  .plane { position: absolute; left: 50%; top: 50%; width: var(--size); height: var(--size); margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2); transform: perspective(var(--lens)) translate3d(var(--at-x), var(--at-y), 0) var(--tilt); }
+  .plane :global(.dial) { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
+
+  @media (prefers-reduced-motion: no-preference) and (min-height: 480px) {
+    @supports (animation-timeline: view()) {
+      .follow { view-timeline: --follow block; }
+      .follow::after { content: ''; display: block; height: var(--play); }
+      .hold { position: sticky; top: var(--rest); }
+      /* every range counts from the moment the group comes to rest */
+      .plane :global(.dial), .stage :global(.first), .stage :global(.bead), .stage :global(.slots), .stage :global(.balance) { --from: calc(0px - var(--rest)); animation-timeline: --follow; animation-fill-mode: both; }
+      .plane :global(.dial) { animation-name: turn; animation-timing-function: cubic-bezier(.5, 0, .3, 1); animation-range: exit-crossing calc(var(--from) - .06 * var(--play)) exit-crossing calc(var(--from) + .3 * var(--play)); }
+      .stage :global(.first) { animation-name: leave; animation-timing-function: linear; animation-range: exit-crossing calc(var(--from) + .3 * var(--play)) exit-crossing calc(var(--from) + .36 * var(--play)); }
+      .stage :global(.slots) { animation-name: leave; animation-timing-function: linear; animation-range: exit-crossing calc(var(--from) + .36 * var(--play)) exit-crossing calc(var(--from) + .4 * var(--play)); }
+      .stage :global(.bead) { transform-origin: var(--roll-o); animation-name: roll; animation-timing-function: cubic-bezier(.45, 0, .3, 1); animation-range: exit-crossing calc(var(--from) + .42 * var(--play)) exit-crossing calc(var(--from) + .8 * var(--play)); }
+      .stage :global(.balance) { animation-name: leave; animation-timing-function: linear; animation-range: exit-crossing calc(var(--from) + .8 * var(--play)) exit-crossing calc(var(--from) + .84 * var(--play)); }
+    }
+  }
+  @keyframes turn { from { transform: rotate(0deg); } to { transform: rotate(-90deg); } }
+  @keyframes roll { from { transform: translate(var(--roll-x), var(--roll-y)) scale(var(--roll-s)); } to { transform: none; } }
+  @keyframes leave { from { opacity: 1; } to { opacity: 0; } }
+
+  @media (max-width: 700px) {
+    /* the iPhone lies under the camera. What is held is the camera and the iPhone down to Cape Gold: the headline has scrolled away */
+    .follow { --type: min(44px, 11.1vw); --lines: calc(3 * .98 * var(--type)); --gap: 34px; --stage: min(104vw, max(480px, (100svh - 32px) * .573)); --high: calc(var(--stage) * 1.745); --rest: calc(min(20px, 100svh - var(--high) - 12px) - var(--lines) - var(--gap)); --play: 40svh; }
+    .hold { display: flow-root; }
+    .stage { margin: calc(var(--gap) - var(--stage) * .052) 0 calc(var(--stage) * 1.26) calc((100% - var(--stage)) / 2); }
+  }
+</style>

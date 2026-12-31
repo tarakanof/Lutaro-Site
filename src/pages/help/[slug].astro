@@ -1,0 +1,106 @@
+---
+import { getCollection, render } from 'astro:content';
+import Reading from '../../layouts/Reading.astro';
+import Pic from '../../components/Pic.astro';
+import HelpSearch from '../../components/help/HelpSearch.astro';
+import { CATEGORIES, PLATFORMS, checkRelated, inOrder } from '../../lib/help.mjs';
+import { OBJECTS } from '../../lib/objects';
+import { base, SUPPORT_EMAIL } from '../../lib/site.mjs';
+
+export async function getStaticPaths() {
+  const pages = checkRelated(inOrder(await getCollection('help')));
+  const byId = new Map(pages.map((page) => [page.id, page]));
+  return pages.map((page) => ({
+    params: { slug: page.id },
+    props: { page, related: page.data.related.map((slug: string) => byId.get(slug)!) },
+  }));
+}
+
+const { page, related } = Astro.props;
+const { title, description, platforms, pro, checked } = page.data;
+const { Content, headings } = await render(page);
+const category = CATEGORIES.find((one) => one.id === page.data.category)!;
+const parts = headings.filter((heading) => heading.depth === 2);
+const contents = parts.length > 3 ? parts.map((heading) => ({ href: `#${heading.slug}`, text: heading.text })) : [];
+const day = checked.toISOString().slice(0, 10);
+
+const address = (path: string) => new URL(`${base}${path}`, Astro.site).href;
+const data = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Lutaro', item: address('/') },
+      { '@type': 'ListItem', position: 2, name: 'Help', item: address('/help/') },
+      { '@type': 'ListItem', position: 3, name: title, item: address(`/help/${page.id}/`) },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'TechArticle',
+    headline: title,
+    description,
+    inLanguage: 'en',
+    dateModified: day,
+    mainEntityOfPage: address(`/help/${page.id}/`),
+    about: { '@type': 'SoftwareApplication', name: 'Lutaro', applicationCategory: 'PhotographyApplication' },
+  },
+];
+---
+<Reading title={`${title} - Lutaro Help`} description={description} tone="turquoise" class="help-page" ghost="iris" contents={contents}>
+  <Fragment slot="head">
+    {data.map((one) => <script is:inline type="application/ld+json" set:html={JSON.stringify(one)} />)}
+  </Fragment>
+  <Pic slot="object" class="object" src={OBJECTS[category.id]} quality={58} widths={[120, 240, 360, 420, 560]} sizes="(max-width: 700px) 7rem, (max-width: 1239px) 11rem, 20rem" eager alt="" />
+  <Fragment slot="title">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a href={`${base}/help/`}>Help</a> › <a href={`${base}/help/#${category.id}`}>{category.title}</a>
+    </nav>
+    <h1>{title}</h1>
+    <p class="meta">
+      For {new Intl.ListFormat('en', { type: 'conjunction' }).format(platforms.map((id: string) => PLATFORMS[id as keyof typeof PLATFORMS]))}{pro && ' · Needs Lutaro Pro'}
+    </p>
+  </Fragment>
+
+  <HelpSearch slot="bar" />
+
+  <article class="help-article">
+    <Content />
+  </article>
+
+  {related.length > 0 && (
+    <section class="help-related">
+      <h2 id="read-next">Read next</h2>
+      <ul>{related.map((one) => <li><a href={`${base}/help/${one.id}/`}>{one.data.title}</a></li>)}</ul>
+    </section>
+  )}
+
+  <section class="help-stuck">
+    <h2 id="still-stuck">Still stuck?</h2>
+    <p>
+      Write to <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>. If a camera won’t
+      connect, <a href={`${base}/help/send-report/`}>add a report</a>. It shows us what happened when you tried to connect.
+    </p>
+  </section>
+
+  <p class="meta help-checked">Checked <time datetime={day}>{checked.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}</time>. Lutaro is an independent app. Menu names are Sony’s and can change with new camera software.</p>
+</Reading>
+
+<style is:global>
+  .crumbs { margin-bottom: 1rem; font-size: 1rem; font-weight: 600; }
+  .crumbs a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .25em; }
+  .crumbs a:hover { text-decoration-thickness: 2px; }
+  .help-article img { width: 17.5rem; margin: 1.5rem 0; border: 1px solid var(--border); border-radius: 1.25rem; }
+  .help-article ol + p:has(> img:only-child) { margin-left: 2.625rem; }
+
+  .help-related { margin-top: 3.5rem; }
+  .help-related h2, .help-stuck h2 { margin-top: 0; }
+  .help-related ul { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--text); }
+  .help-related li { margin: 0; border-bottom: 1px solid var(--border); }
+  .help-related a { display: block; padding: .75rem 0; color: var(--text); font-weight: 600; line-height: 1.35; text-decoration: none; }
+  .help-related a:hover { text-decoration: underline; }
+
+  .help-stuck { margin-top: 3.5rem; padding: 1.75rem clamp(1.1rem, 4vw, 2rem) 1.6rem; background: var(--surface); border-radius: 1rem; }
+  .help-stuck > :last-child { margin-bottom: 0; }
+  .help-checked { margin: 1.5rem 0 0; font-size: .9375rem; }
+</style>

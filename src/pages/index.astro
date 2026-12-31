@@ -1,101 +1,824 @@
 ---
 import Base from '../layouts/Base.astro';
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+import Pic from '../components/Pic.astro';
+import Ghost from '../components/Ghost.astro';
+import { catalogView } from '../lib/camera-catalog.mjs';
+import { APP_ID, APP_STORE_URL, SUPPORT_EMAIL, base } from '../lib/site.mjs';
+import { PHONE, srcset } from '../lib/pictures';
+import artifact from '../data/camera-support-catalog.json';
+
+import Duo from '../components/Duo.astro';
+import Flight from '../components/Flight.astro';
+import Follow from '../components/Follow.astro';
+import Viewer from '../components/Viewer.astro';
+import activity from '../assets/home/ui-live-activity.webp';
+import hero from '../assets/home/hero.webp';
+import heroPhone from '../assets/home/hero-m.webp';
+import tray from '../assets/home/tray.webp';
+import grid from '../assets/home/ui-grid.webp';
+import gridPhone from '../assets/home/ui-grid-m.webp';
+import typed from '../assets/home/ui-search.webp';
+import found from '../assets/home/ui-found.webp';
+import dropin from '../assets/home/dropin.webp';
+import dropinDone from '../assets/home/dropin-done.webp';
+import dropinSlide from '../assets/home/dropin-slide.webp';
+import dropinM from '../assets/home/dropin-m.webp';
+import dropinMDone from '../assets/home/dropin-m-done.webp';
+import dropinMSlide from '../assets/home/dropin-m-slide.webp';
+import dropinAt from '../assets/home/dropin.json';
+import whiteBalance from '../assets/home/ui-white-balance.webp';
+import blue from '../assets/home/ui-depth-blue.webp';
+import cyan from '../assets/home/ui-depth-cyan.webp';
+import magenta from '../assets/home/ui-depth-magenta.webp';
+import yellow from '../assets/home/ui-depth-yellow.webp';
+import lightTable from '../assets/home/light-table.webp';
+import lightTableM from '../assets/home/light-table-m.webp';
+import lightTableAt from '../assets/home/light-table.json';
+import ipad from '../assets/home/ipad.webp';
+import ipadPhone from '../assets/home/ipad-m.webp';
+import iphone from '../assets/home/iphone.webp';
+import macbook from '../assets/home/macbook.webp';
+import macbookPhone from '../assets/home/macbook-m.webp';
+import table from '../assets/home/ui-mac-slots.webp';
+import tablePhone from '../assets/home/ui-mac-slots-m.webp';
+import connect from '../assets/home/connect.webp';
+import connectPhone from '../assets/home/connect-m.webp';
+import cloud from '../assets/home/thing-cloud.webp';
+import drawers from '../assets/home/thing-drawers.webp';
+import armchair from '../assets/home/thing-armchair.webp';
+import padlock from '../assets/home/thing-padlock.webp';
+import card from '../assets/home/thing-card.webp';
+import magnifier from '../assets/home/thing-magnifier.webp';
+import paint from '../assets/home/thing-paint.webp';
+import letterbox from '../assets/home/thing-letterbox.webp';
+import share from '../assets/home/share.webp';
+import shareM from '../assets/home/share-m.webp';
+import toast from '../assets/home/toast.webp';
+import toastM from '../assets/home/toast-m.webp';
+import toastSlice from '../assets/home/toast-slice.webp';
+
+const title = 'Lutaro: Sony Picture Profile & Creative Look App';
+const description =
+  'Keep your Sony Picture Profiles and Creative Looks in one library on iPhone, iPhone Duo, iPad and Mac, and write them to your camera over Wi-Fi, or by USB from iPhone and iPad.';
+
+// The camera names come from the reviewed catalog, so this page and
+// /compatibility/ cannot disagree. "Full" is the level that takes a whole look.
+const view = catalogView(artifact);
+const tested = view.cameras.map((camera) => camera.marketingName);
+const family = (name: string) => (name.startsWith('α') ? 0 : name.startsWith('FX') ? 1 : name.startsWith('ZV') ? 2 : 3);
+const expected = view.documented
+  .filter((camera) => camera.pictureProfile === 'Full')
+  .map((camera) => camera.marketingName)
+  .sort((a, b) => family(a) - family(b) || a.localeCompare(b, 'en', { numeric: true }));
+if (tested.length !== 1 || expected.length !== 15) {
+  throw new Error(`Home page copy says 1 tested and 15 expected cameras; the catalog has ${tested.length} and ${expected.length}`);
+}
+const and = (names: string[]) => `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+
+// Full-width art: up to two pixels per point on a 2560 point window.
+const WIDE = [1100, 1440, 1920, 2560, 3072, 3840, 5120];
+const heroArt = { src: hero, widths: WIDE, sizes: '100vw' };
+const heroArtPhone = { src: heroPhone, widths: [780, 1170, 1440, 1755], sizes: '100vw' };
+const heroQuality = 80; // the preload and the picture must ask for the same files
+const preload = [
+  { media: PHONE, sizes: heroArtPhone.sizes, set: (await srcset(heroArtPhone, 'avif', heroQuality)).set },
+  { media: '(min-width: 700.02px)', sizes: heroArt.sizes, set: (await srcset(heroArt, 'avif', heroQuality)).set },
+];
+
+// where the loaded slot and the falling slide lie on the slot camera, for wide screens and phones (build_images.py measures them)
+const percent = (n: number) => `${+(n * 100).toFixed(2)}%`;
+const dropinVars = Object.entries(dropinAt).map(([view, { done, slide, lip: [[x0, y0], [x1, y1]], middle, lift }]) => {
+  const inset = ([x, y, w, h]: number[]) => [y, 1 - x - w, 1 - y - h, x].map(percent).join(' ');
+  const lipAt = (x: number) => percent(y0 + ((x - x0) * (y1 - y0)) / (x1 - x0));
+  return Object.entries({
+    done: inset(done), slide: inset(slide), lip: `polygon(-100% -300%, 200% -300%, 200% ${lipAt(2)}, -100% ${lipAt(-1)})`,
+    middle: middle.map(percent).join(' '), 'lift-x': percent(lift[0]), 'lift-y': percent(lift[1]), 'lift-s': lift[2],
+  }).map(([k, v]) => `--${view}-${k}:${v}`).join(';');
+}).join(';');
+// where the picture with the iPhone lies around the light box, in fractions of the box (loupe_pack.py measures it)
+const lightTableVars = [`--ratio:${lightTableAt.ratio}`, ...lightTableAt.at.map((n, i) => `--${'xywh'[i]}:${percent(n)}`)].join(';');
+// The width of art that stops at `px` on a 1920 px window and grows with the
+// page beyond it (see .home-root in Base.astro).
+const upTo = (vw: number, px: number) => `max(min(${vw}vw, ${px}px), ${(px / 19.2).toFixed(1)}vw)`;
+
+const things = [
+  { art: armchair, name: 'Edit from the sofa', text: 'No camera needed. Fix tomorrow’s look tonight and write it in the morning.' },
+  { art: cloud, name: 'Sync, if you want it', text: 'Turn on iCloud and the library is on your iPhone, iPad and Mac. Leave it off and it stays where it is.' },
+  { art: magnifier, name: 'Spot the difference', text: 'Compare two looks and see which settings differ.' },
+  { art: drawers, name: 'Plain text files', text: 'Any text editor can open a look. On the Mac you also pick the folder they’re kept in.' },
+  { art: paint, name: 'Six colors, one at a time', text: 'Red, green, blue, cyan, magenta and yellow each have their own depth slider.' },
+  { art: padlock, name: 'No accounts, no tracking', text: 'No ads either. Nothing is sent to us unless you choose to send it. With Pro, your location goes to the camera only.' },
+  { art: card, name: 'Five photos a look', text: 'Add your own shots, pick a cover, and leave a note about when it worked.' },
+  { art: letterbox, name: 'A person reads the mail', text: 'One developer makes Lutaro and answers', mail: true },
+];
+
+const app = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'Lutaro',
+  description,
+  url: new URL(`${base}/`, Astro.site).href,
+  image: new URL(`${base}/og.jpg`, Astro.site).href,
+  installUrl: APP_STORE_URL,
+  applicationCategory: 'PhotographyApplication',
+  operatingSystem: 'iOS 18.0 or later, iPadOS 18.0 or later, macOS 15.0 or later (Apple silicon)',
+  inLanguage: 'en',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+};
 ---
-<Base
-  title="Lutaro - Sony Picture Profile & Creative Look manager for iPhone, iPad, and Mac"
-  description="Lutaro is a native iPhone, iPad, and Mac app for managing Sony camera Picture Profiles and Creative Looks: build a reusable library of looks and write them to your camera over Wi-Fi or USB."
->
+<Base title={title} description={description} tone="red" home>
+  <Fragment slot="head">
+    <meta name="apple-itunes-app" content={`app-id=${APP_ID}`} />
+    {preload.map((p) => <link rel="preload" as="image" type="image/avif" media={p.media} imagesrcset={p.set} imagesizes={p.sizes} fetchpriority="high" />)}
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(app)} />
+  </Fragment>
+
   <section class="hero">
-    <h1>Your Picture Profiles, finally a library.</h1>
-    <p class="tagline">
-      Lutaro is a native iPhone, iPad, and Mac app for Sony cameras. Build a
-      reusable library of Picture Profiles and Creative Looks, organize them
-      with tags, and write them to your camera's slots over Wi-Fi or USB.
-    </p>
-    <div class="cta">
-      <a class="button primary" href="https://apps.apple.com/app/lutaro/id6799778506">Download on the App&nbsp;Store</a>
-      <a class="button" href={`${base}/setup/`}>Camera setup guide</a>
-      <a class="button" href={`${base}/format/`}>Create a profile file</a>
-      <a class="button" href={`${base}/compatibility/`}>Camera compatibility</a>
-      <a class="button" href={`${base}/support/`}>Support</a>
+    <div class="scene"><div class="art">
+    <Pic {...heroArt} mobile={heroArtPhone} quality={heroQuality} eager
+      alt="A long white box of slides, its front the Lutaro icon. Slides hop out of it and drop into a red camera with four numbered slots on top, like bread into a toaster." />
+    <Flight />
+    </div></div>
+    <div class="wrap pitch">
+      <h1><span>Every look <br class="s" />you’ve made, </span><span>ready for your <br class="s" />Sony camera.</span></h1>
+      <p class="say">Your camera has room for a few looks. Lutaro keeps the rest, and drops in the one you want today.</p>
+      <div class="buy">
+        <a class="get" href={APP_STORE_URL}><img src={`${base}/app-store-black.svg`} alt="Download on the App Store" width="168" height="56" /></a>
+        <p class="req">Free for iPhone, iPad and Mac. Pro is optional.<br />Requires iOS 18 or later, or macOS 15 or later on Apple silicon.</p>
+      </div>
     </div>
   </section>
 
-  <section class="features">
-    <div class="feature">
-      <h3>A real library</h3>
-      <p>
-        Every look you build is a profile you keep: named, tagged, and easy to
-        search, with a preview. No more copying settings from a notes app.
-      </p>
-    </div>
-    <div class="feature">
-      <h3>Writes to the camera</h3>
-      <p>
-        Connect over Wi-Fi or a USB cable and write any profile to a PP slot -
-        the same protocol Sony's own software uses. Your camera's current PP
-        selection stays untouched.
-        <a href={`${base}/compatibility/`}>See which cameras are reviewed</a>.
-      </p>
-    </div>
-    <div class="feature">
-      <h3>iPhone, iPad &amp; Mac</h3>
-      <p>
-        A native app on every platform. Your library can sync through your own
-        iCloud, or stay on one device.
-      </p>
-    </div>
-    <div class="feature">
-      <h3>Private by design</h3>
-      <p>
-        No accounts, no analytics, no servers. Nothing you do in Lutaro leaves
-        your device. <a href={`${base}/privacy/`}>Read the policy</a> - it is
-        short.
-      </p>
+  <section class="library cut-up">
+    <Ghost kind="film" />
+    <div class="wrap">
+      <div class="copy">
+        <h2>Room for the ones you can’t delete.</h2>
+        <p class="say">Picture Profiles and Creative Looks live together here. Tag them, star them, and give each one a photo of yours so you know it on sight.</p>
+      </div>
+      <Pic src={tray} mobile={{ src: tray, widths: [700, 1100], sizes: '118vw' }} quality={76} widths={[700, 1100, 1500, 2000, 2600]} sizes={`(max-width: 700px) 118vw, ${upTo(68, 950)}`} class="tray"
+        alt="A blue tray of mounted slides, one for each look. A few places are still empty." />
+      <figure class="search">
+        <Pic src={typed} quality={76} widths={[480, 720, 941]} sizes={`(max-width: 700px) 66vw, ${upTo(33, 480)}`} class="typed"
+          alt="The library’s search field with three letters typed: gol." />
+        <Pic src={found} quality={76} widths={[560, 840, 1080, 1206]} sizes={`(max-width: 700px) 89vw, ${upTo(44, 603)}`} class="found"
+          alt="Four looks found: Blue Hour, Cape Gold, October and Warm Dust, each with its photo and tags. The tag they share is golden." />
+        <figcaption>Search finds the one you half remember. Type “gol” and the four you tagged “golden” are there.</figcaption>
+      </figure>
+      <Pic src={grid} mobile={{ src: gridPhone, widths: [560, 840], sizes: '82vw' }} quality={66} widths={[560, 840, 1206]} sizes={`(max-width: 700px) 82vw, ${upTo(34, 470)}`} class="phone"
+        alt="The library in grid view: Blue Hour, Cape Gold, City Amber, Coastline and more, each with its sample photo, tags and a favorite star." />
     </div>
   </section>
 
-  <style>
-    .hero { padding: 1.5rem 0 1rem; }
-    .hero h1 {
-      font-size: 2.4rem;
-      letter-spacing: -0.02em;
-      margin: 0 0 0.8rem;
-    }
-    .tagline {
-      font-size: 1.15rem;
-      color: var(--text-secondary);
-      max-width: 38rem;
-      margin: 0 0 1.6rem;
-    }
-    .cta { display: flex; gap: 0.8rem; flex-wrap: wrap; }
-    .button {
-      display: inline-block;
-      padding: 0.55rem 1.1rem;
-      border-radius: 980px;
-      border: 1px solid var(--border);
-      text-decoration: none;
-      color: var(--text);
-      font-size: 0.95em;
-    }
-    .button.primary {
-      background: var(--link);
-      border-color: var(--link);
-      color: #fff;
-    }
-    .features {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-      gap: 0.9rem;
-      margin-top: 2.5rem;
-    }
-    .feature {
-      background: var(--surface);
-      border-radius: 12px;
-      padding: 1.1rem 1.2rem;
-    }
-    .feature h3 { margin: 0 0 0.4rem; }
-    .feature p { margin: 0; font-size: 0.95em; color: var(--text-secondary); }
-  </style>
+  <section class="slot cut-down">
+    <Ghost kind="dial" />
+    <div class="wrap">
+      <h2><span>Drop it in slot&nbsp;2. </span><span>Or 4, we don’t mind.</span></h2>
+      <p class="say">Pick a look, pick a slot, write it. Gamma, knee, color depth and detail go over together. The camera menu can have the evening off.</p>
+    </div>
+    <div class="dropin" style={dropinVars} role="img" aria-label="A golden camera seen from above, with four numbered slots on top. Slots 1 and 3 hold the slides Meadow and Coastline, slot 4 is empty. A slide called Blue Hour drops into slot 2, and the slot begins to glow.">
+      <Pic src={dropin} quality={76} widths={[900, 1200, 1520, 1920, 2400, 3030, 3800, 4600]} sizes="(max-width: 1512px) 100vw, calc(60vw + 38rem)" mobile={{ src: dropinM, widths: [780, 1170, 1560], sizes: '100vw' }} alt="" />
+      <Pic src={dropinDone} quality={80} widths={[660, 1000, 1300, 2000, dropinDone.width]} sizes="(max-width: 1512px) 66vw, calc(40vw + 25rem)" mobile={{ src: dropinMDone, widths: [401, 500, dropinMDone.width], sizes: '42.6vw' }} class="done" alt="" />
+      <div class="lip"><Pic src={dropinSlide} quality={80} widths={[180, 275, 360, 550, dropinSlide.width]} sizes="(max-width: 1512px) 18vw, calc(11vw + 7rem)" mobile={{ src: dropinMSlide, widths: [170, 250, dropinMSlide.width], sizes: '21vw' }} class="dropping" alt="" /></div>
+    </div>
+  </section>
+
+  <section class="editor cut-up">
+    <Ghost kind="gamma" />
+    <div class="wrap">
+      <h2>The whole menu, big enough for thumbs.</h2>
+      <p class="say">Every Picture Profile setting is here: gamma, black level, black gamma, knee, color mode, saturation, phase, depth and detail.</p>
+      <div class="desk">
+        <Pic src={blue} quality={76} widths={[560, 912, 1090]} sizes="(max-width: 700px) 78vw, 30vw" class="strip s1" alt="Color depth slider for blue, set to +2." />
+        <Pic src={cyan} quality={76} widths={[560, 912, 1090]} sizes="(max-width: 700px) 78vw, 30vw" class="strip s2" alt="Color depth slider for cyan, set to +2." />
+        <Pic src={whiteBalance} quality={76} widths={[720, 1050, 1108]} sizes={`(max-width: 700px) 89vw, ${upTo(43, 576)}`} class="pad"
+          alt="The white balance editor: a temperature slider at 7800 K above a large square of color, amber to blue across and green to magenta down, with the handle at A3.5." />
+        <Pic src={magenta} quality={76} widths={[560, 912, 1090]} sizes="(max-width: 700px) 78vw, 30vw" class="strip s3" alt="Color depth slider for magenta, set to -1." />
+        <Pic src={yellow} quality={76} widths={[560, 912, 1090]} sizes="(max-width: 700px) 78vw, 30vw" class="strip s4" alt="Color depth slider for yellow, set to -4." />
+      </div>
+      <p class="aside">White balance is saved with the look: 2500 to 9900&nbsp;K, then a nudge toward amber or blue, green or magenta.</p>
+    </div>
+  </section>
+
+  <section class="read cut-down">
+    <Ghost kind="iris" />
+    <div class="wrap">
+      <h2>Find out what you left in there.</h2>
+      <div class="side">
+        <p class="say">Connect the camera and Lutaro reads the looks already on it. Each slot shows its closest match in your library, and what differs. Save the ones you like to your library.</p>
+        <figure class="panel" style={lightTableVars}>
+          <Pic src={lightTable} quality={67} widths={[1300, 1700, 2300, 3100, lightTable.width]} sizes={`(max-width: 1000px) 104vw, ${upTo(102, 1584)}`} mobile={{ src: lightTableM, quality: 64, widths: [780, 1170, lightTableM.width], sizes: '100vw' }} class="table"
+            alt="An iPhone and a pink light box side by side on a table. The iPhone shows the Camera screen in Lutaro. PP1 is active and holds Cinestill 50D. Then come Fuji 400H, Kodak Ektar 100, Kodak Gold and Kodak Portra 800, all in the library, and in PP6 a near match for Senova Light, 91 percent. On the light box lie eight slides, one for each free profile: Cinestill 50D, Fuji 400H, Kodak Ektar 100, Kodak Gold, Kodak Portra 800, Senova Light, The Ev Pro+ and Vektro 100." />
+          <figcaption><strong>Eight to start you off.</strong> The app comes with eight free profiles by <a href="https://www.veresdenialex.com/">Veres Deni Alex</a>.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="share cut-up">
+    <Ghost kind="mounts" />
+    <div class="wrap">
+      <h2>Hold a look up <br class="s" />to the light.</h2>
+      <Viewer />
+      <div class="tell">
+        <p class="say">On the Mac, a saved look is a small slide in Finder. Press the space bar and its card opens: a picture next to your camera’s default, five scales from Warmth to Vividness, and every setting. On iPhone and iPad, the same slide and the same card are in Files.</p>
+        <p class="aside try">The space bar works. There are two more slides in there.</p>
+        <p class="fine">Lutaro simulates each look on the same photo of two parrots. The preview is approximate, so check the result on your camera. <span>Photo: Steve Kelly, Kodak image suite</span></p>
+      </div>
+      <div class="give">
+        <div class="how">
+          <h2>Share a look with a friend.</h2>
+          <p class="say">Send it from your iPhone, iPad or Mac like any other file, with the share menu you know. Its settings and photos go along.</p>
+          <p><strong>A whole set fits in one package.</strong> On iPhone and iPad, export the whole library as one .lutaroprofiles file. On the Mac, Share sends the looks you select as a .zip.</p>
+          <p><strong>What your friend sees.</strong> With Lutaro, which is free, a .lutaroprofiles file shows its card in Quick Look, in Files and Finder. A .zip shows no card, so use Import… in Lutaro to open it.</p>
+          <p class="more"><a href={`${base}/help/share-backup/`}>How to share a look, step by step</a></p>
+        </div>
+        <Pic src={share} quality={70} widths={[860, 1240, 1660, 2200, share.width]} sizes={`(max-width: 1000px) 104vw, ${upTo(78, 1240)}`} mobile={{ src: shareM, widths: [780, 1170, shareM.width], sizes: '100vw' }} class="slides"
+          alt="Two open boxes of mounted slides, every slide with the same two parrots in other colors. The slide Cape Gold hops out of the yellow box, labeled Take one, toward the red box, labeled Thanks. Another Cape Gold still stands in front in the yellow box." />
+      </div>
+    </div>
+  </section>
+
+  <section class="pro cut-down">
+    <Ghost kind="reel" />
+    <div class="wrap">
+      <Follow>
+        <h2><span>Switch profiles. </span><span>The white balance <br class="s" />catches up.</span></h2>
+      </Follow>
+      <div class="why">
+        <p class="say">Your camera keeps one white balance for all its Picture Profiles, so when you switch, the last look’s white balance stays on. White balance follow, in Lutaro Pro, fixes that. Turn the camera to another profile, and a moment later it has the white balance you saved with that look.</p>
+        <p class="aside">Coastline to Cape Gold, 5700&nbsp;K to 7800&nbsp;K and A3.5.</p>
+      </div>
+      <div class="extra">
+        <div class="where">
+          <Pic src={activity} quality={78} widths={[480, 720, 1050, 1088]} sizes={`(max-width: 700px) 89vw, ${upTo(40, 544)}`}
+            alt="Lutaro’s card on the iPhone lock screen. It says Companion, Sending, Photos get this iPhone’s location, and Watching, last set for PP3. There is a Stop button." />
+          <h3>And your photos know where they were.</h3>
+          <p>Leave the phone locked in your pocket. It sends its position to the camera over Bluetooth, and the camera writes it into your photos. The position goes to the camera and to nobody else.</p>
+        </div>
+        <div class="price">
+          <p class="sum">Lutaro Pro. <br /><span>$9.99, once.</span></p>
+          <p>That’s the launch price for white balance follow and photo location together. The App Store shows it in your currency. There is no subscription, and everything else in Lutaro stays free. You’ll find Pro inside <a href={APP_STORE_URL}>the app</a>.</p>
+          <p>For iPhone and iPad. We tested it on the {tested[0]}. If yours is another camera, the app checks it for free before you pay.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="mac cut-up">
+    <Ghost kind="lens" />
+    <div class="bench">
+      <div class="copy">
+        <h2>Your Mac makes a good light table.</h2>
+        <p class="say">Lay out the whole library, pick one look, and every setting it has opens next to it. The others stay where you can see them.</p>
+      </div>
+      <Pic src={macbook} mobile={{ src: macbookPhone, widths: [700, 940, 1180], sizes: '119vw' }} quality={64} widths={[1300, 1650, 2200, 2750, 3270, macbook.width]} sizes="(max-width: 1000px) 150vw, (max-width: 1762px) 108vw, 1903px" class="laptop"
+        alt="Lutaro on a MacBook: the library as a grid of photos, and beside it the settings of Blue Hour, with its white balance at 5800 K, B2 and G1." />
+    </div>
+    <div class="wrap slotwise">
+      <div>
+        <h3>All your camera slots in one list.</h3>
+        <p>Every slot has a row. It says which look is in there and whether your library has it. Drop a look on a row, and it goes to the camera.</p>
+        <p class="terms">Free. macOS 15 or later, on Apple silicon. Connects to the camera over Wi-Fi.</p>
+      </div>
+      <Pic src={table} mobile={{ src: tablePhone, widths: [560, 734], sizes: '94vw' }} quality={72} widths={[800, 1200, 1716]} sizes="(max-width: 1920px) min(56vw, 744px), 858px" class="table"
+        alt="The camera’s slots as a table. Picture Profiles 1 to 6, 10 and 11 and six Creative Looks, each with the look it matches in the library. Coastline in slot 1 is active, Night Steel is marked Near, and slot 11 holds the camera default." />
+    </div>
+  </section>
+
+  <section class="devices cut-down">
+    <Ghost kind="scope" />
+    <div class="wrap">
+      <h2>iPad gets the big table too.</h2>
+      <div class="pair">
+        <p class="say">Your tags on the left, the whole library next to them. Tap a look and the editor joins in. The iPhone does the same work, one screen at a time.</p>
+        <Pic src={ipad} widths={[1000, 1200, 1500, 2000, 2420, 3000]} mobile={{ src: ipadPhone, widths: [640, 860, 1080], sizes: '108vw' }} quality={68} sizes="(max-width: 1000px) 108vw, (max-width: 1889px) 79.4vw, 1500px" class="ipad"
+          alt="Lutaro on iPad: the sidebar with tags, and the library as a grid of photos, from Blue Hour to Tulip Velvet." />
+        <Pic src={iphone} widths={[360, 540, 705, 1000]} quality={72} sizes="(max-width: 700px) 60vw, (max-width: 1000px) 28vw, (max-width: 1889px) 20.5vw, 388px" class="iphone"
+          alt="Lutaro on iPhone: the editor open on Cape Gold." />
+      </div>
+      <p class="aside">Drawn to scale. Guess which one fits in the camera bag.</p>
+    </div>
+  </section>
+
+  <section class="duo cut-up">
+    <Ghost kind="fold" />
+    <div class="wrap">
+      <div class="words">
+        <h2>Room for two on iPhone&nbsp;Duo.</h2>
+        <p class="say">Open it and the library sits beside the look you’re editing. Fold it halfway through a change, and your place, the look and the unsaved change are all still there.</p>
+      </div>
+      <Duo />
+    </div>
+  </section>
+
+  <section class="connect cut-down">
+    <div class="wrap"><h2>Plug it in. Or don’t.</h2></div>
+    <Pic src={connect} quality={80} widths={WIDE} sizes="100vw" class="scene"
+      mobile={{ src: connectPhone, quality: 75, widths: [780, 1170, 1440, 1755], sizes: '100vw' }}
+      alt="A coiled yellow cable with a USB-C plug on each end, a white router with two antennas, and the red camera with a signal bent out of wire standing in slot 2." />
+    <div class="ways">
+      <p><strong>A cable.</strong> Straight into an iPhone or iPad with <span class="hold">USB-C</span>. No network and no password.</p>
+      <p><strong>Your Wi-Fi.</strong> Camera and phone, or camera and Mac, on the same network.</p>
+      <p><strong>The camera’s own hotspot.</strong> Away from home, your iPhone or iPad starts it over Bluetooth, then connects over Wi-Fi.</p>
+    </div>
+    <p class="wrap more"><a href={`${base}/setup/`}>Every camera setting you need, menu path by menu path</a></p>
+    <p class="wrap more"><a href={`${base}/help/`}>Camera won’t connect? Get help</a></p>
+  </section>
+
+  <section class="cameras cut-up">
+    <Ghost kind="scale" />
+    <div class="wrap">
+      <h2>We’ve tried it on one camera.</h2>
+      <p class="model">{tested[0]}</p>
+      <div class="rest">
+        <p class="say">Fifteen more should work, going by Sony’s own documentation. We just haven’t had them on the desk.</p>
+        <ul>{expected.map((name) => <li>{name}</li>)}</ul>
+      </div>
+      <p class="more"><a href={`${base}/compatibility/`}>The full table, by cable and Wi-Fi</a></p>
+    </div>
+  </section>
+
+  <section class="things cut-down">
+    <Ghost kind="bellows" />
+    <div class="wrap">
+      <h2>Also in the box.</h2>
+      <ul>
+        {things.map((thing) => (
+          <li>
+            <Pic src={thing.art} widths={[128, 256, 400]} quality={66} sizes={`(max-width: 1000px) 84px, ${upTo(100, 128)}`} alt="" />
+            <div>
+              <h3>{thing.name}</h3>
+              <p>{thing.text}{thing.mail && <Fragment> <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.</Fragment>}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="faq cut-up">
+    <Ghost kind="finder" />
+    <div class="wrap">
+      <h2>Things people ask before they plug it in.</h2>
+      <div class="answers">
+        <details open>
+          <summary>Which Sony cameras work?</summary>
+          <p>We have tested the {tested[0]}. Going by Sony’s documentation, these should work too: {and(expected.map((name) => name.replaceAll(' ', '\u00a0')))}. The <a href={`${base}/compatibility/`}>camera table</a> has the details, including the bodies that can only switch slots.</p>
+        </details>
+        <details>
+          <summary>Can I transfer settings from one Sony camera to another?</summary>
+          <p>Looks, yes. Read them from the first camera into your library, then write them to the second. Sony’s own settings file does more than looks, but it won’t load on a different model. Bodies differ, so take a test shot first.</p>
+        </details>
+        <details>
+          <summary>What’s the difference between a Picture Profile and a Creative Look?</summary>
+          <p>Sony designed Picture Profiles mainly for movies and Creative Looks mainly for stills, though the camera lets you use either for both. A Picture Profile works on gamma, knee, color mode and color depth. A Creative Look starts from one of Sony’s presets and adjusts things like contrast, shadows, fade and clarity. The camera uses one at a time: with a Picture Profile on, Creative Look is locked.</p>
+        </details>
+        <details>
+          <summary>Do they affect RAW files?</summary>
+          <p>Mostly they shape the JPEG, the HEIF and the movie. Sony describes RAW as a format the camera does no digital processing on. A RAW converter may still read some of the shooting settings, but Sony says black level, black gamma, knee and color depth aren’t carried over. One catch: changing the gamma also changes the ISO range you can pick, so it can affect how you expose.</p>
+        </details>
+        <details>
+          <summary>Why is Picture Profile greyed out on my camera?</summary>
+          <p>Look at Log Shooting first. On the α6700, setting it to On (Flexible ISO) locks Picture Profile to Off. If it’s Creative Look that is greyed out, a Picture Profile is probably on. Set it to Off and Creative Look comes back.</p>
+        </details>
+        <details>
+          <summary>Does it work on iPhone Duo?</summary>
+          <p>Yes. Open, it has two panes: the library beside the open profile, or the camera’s slots beside the settings of one slot. Closed, it’s the iPhone app. Folding it keeps your place, the open profile and any unsaved change.</p>
+        </details>
+        <details>
+          <summary>How do I share a look?</summary>
+          <p>On iPhone and iPad, tap ••• on the look in your Library, choose Export, then Profile Package (.lutaroprofiles), and pick where it goes. On the Mac, right-click the look and choose Share. The Mac sends a .zip, and your friend adds it with Import… in Lutaro. If they should see the card first, choose Export on the Mac, then Export Selected Profile as Package…, and send that file. <a href={`${base}/help/share-backup/`}>More about sharing</a></p>
+        </details>
+        <details>
+          <summary>What does it cost?</summary>
+          <p>The app is free, and there are no ads in it. Lutaro Pro is optional: white balance follow and location for your photos, for a launch price of $9.99, paid once. The App Store shows the price in your currency.</p>
+        </details>
+        <details>
+          <summary>What does Lutaro Pro need?</summary>
+          <p>An iPhone or iPad, and a camera that accepts a location over Bluetooth. We tested the {tested[0]}. For any other camera, run the free check in the app before you buy. White balance follow also needs Location switched on, a look in your library with a white balance saved, and the camera’s Wi-Fi connection, which keeps the camera awake. It’s off until you turn it on, and it waits while the camera records.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="last cut-down">
+    <div class="stage" role="img" aria-label="The red camera again, slides in slots 1 to 3. A slice of toast with the Lutaro alpha burnt into it pops out of slot 4.">
+      <Pic src={toast} quality={80} widths={WIDE} sizes="(max-width: 1000px) 120vw, 100vw" mobile={{ src: toastM, quality: 75, widths: [860, 1230, toastM.width], sizes: '105vw' }} alt="" />
+      <div class="lip"><Pic src={toastSlice} quality={76} widths={[295, 335, 667]} sizes="(max-width: 700px) 25vw, 13vw" class="popping" alt="" /></div>
+    </div>
+    <div class="wrap">
+      <h2>Please don’t put bread in slot&nbsp;4.</h2>
+      <p class="say">The slots are for looks.</p>
+      <div class="buy">
+        <a class="get" href={APP_STORE_URL}><img src={`${base}/app-store-black.svg`} alt="Download on the App Store" width="168" height="56" /></a>
+        <p class="req">Free for iPhone, iPad and Mac. Pro is optional.<br />Requires iOS 18 or later, or macOS 15 or later on Apple silicon.</p>
+      </div>
+    </div>
+  </section>
 </Base>
+
+<style>
+  section { position: relative; overflow: clip; background: var(--bg); color: var(--ink); }
+  section > .wrap { position: relative; z-index: 2; }
+  /* each section lies on top of the one before, with a slanted edge */
+  .cut-up, .cut-down { margin-top: calc(-1 * var(--cut)); padding: calc(var(--cut) + clamp(4rem, 6.4vw, 6.5rem)) 0 calc(var(--cut) + clamp(3.75rem, 6.4vw, 6.5rem)); }
+  .cut-up { clip-path: polygon(0 var(--cut), 100% 0, 100% 100%, 0 100%); }
+  .cut-down { clip-path: polygon(0 0, 100% var(--cut), 100% 100%, 0 100%); }
+  h1, h2 { margin: 0; font-weight: 800; letter-spacing: -.048em; line-height: .98; }
+  h1 { font-size: clamp(2.75rem, 5.5vw, 5.5rem); }
+  h2 { font-size: clamp(2.75rem, 5.1vw, 4.875rem); color: var(--head); text-wrap: balance; }
+  .say { margin: 1rem 0 0; font-size: clamp(1.375rem, 2.15vw, 1.9375rem); font-weight: 300; line-height: 1.26; letter-spacing: -.03em; text-wrap: pretty; }
+  .aside { font-size: clamp(1.0625rem, 1.35vw, 1.25rem); font-weight: 600; line-height: 1.36; letter-spacing: -.02em; text-wrap: balance; }
+  .get { display: inline-block; line-height: 0; color: #fff; }
+  .get img { width: 10.5rem; height: 3.5rem; }
+  .buy { display: flex; flex-wrap: wrap; align-items: center; gap: .875rem 1.25rem; margin-top: 1.5rem; }
+  .req { margin: 0; font-size: 1rem; font-weight: 500; line-height: 1.45; letter-spacing: -.01em; }
+  .more a { color: inherit; font-size: clamp(1.125rem, 1.5vw, 1.3125rem); font-weight: 650; letter-spacing: -.02em; text-decoration-thickness: 2px; text-underline-offset: .375rem; }
+  .more a:hover { text-decoration-thickness: .25rem; }
+  .hold { white-space: nowrap; }
+  figure { margin: 0; }
+  br.s { display: none; }
+  .panel :global(img) { width: 100%; height: auto; }
+
+  /* ---- hero */
+  .hero { --bg: #d92509; --ink: #fff; height: min(74.4vw, 80.625rem); }
+  /* the picture covers the section from its bottom edge; Flight draws over the part of it where things move, with the same fade */
+  .hero .scene { position: absolute; inset: 0; container-type: size; }
+  .hero .art { --fade-from: 0; --fade-to: 0; --w: max(100cqw, 100cqh * 5120 / 3680); position: absolute; bottom: 0; left: calc(50cqw - var(--w) / 2); width: var(--w); aspect-ratio: 5120 / 3680; }
+  .hero .art > :global(picture img) { display: block; width: 100%; height: 100%; max-width: none; }
+  .pitch { padding-top: clamp(5.75rem, 7.6vw, 8rem); }
+  h1 span { display: block; }
+  .pitch .say { max-width: 20.5em; font-weight: 400; }
+
+  /* ---- library */
+  .library { --bg: #1746d6; --ink: #d5e1ff; --head: #fff; --ghost: #1f51e8; padding-bottom: 0; }
+  /* the tray is the table: the list and the grid both lie on it. --down moves the group below longer copy */
+  .library .wrap { --down: 0cqw; container-type: inline-size; height: calc(min(80rem, 100vw - 2 * var(--gut)) * .8 + 2.5rem); }
+  .library :global(.ghost) { width: 143.75rem; left: -10rem; top: 46%; transform: rotate(-13deg); }
+  .library .copy { width: 45cqw; }
+  .library h2 { width: 50cqw; }
+  .library :global(.tray) { position: absolute; left: 46.5cqw; top: calc(5cqw + var(--down)); width: 74cqw; }
+  .library :global(.tray img) { width: 100%; height: auto; filter: drop-shadow(0 2.75rem 2.125rem rgba(3, 14, 70, .5)); max-width: none; }
+  .library :global(.phone) { position: absolute; left: 61cqw; top: calc(22cqw + var(--down)); width: 37cqw; transform: rotate(9deg); }
+  .library :global(.phone img) { width: 100%; height: auto; border-radius: 3.4cqw 3.4cqw 0 0; box-shadow: 0 2.5rem 4.375rem -.625rem rgba(2, 10, 60, .65); }
+  .library .search { position: absolute; left: 0; top: calc(27cqw + var(--down)); width: 47cqw; }
+  .library .search :global(img) { width: 100%; height: auto; box-shadow: 0 2.125rem 3.75rem -.75rem rgba(2, 10, 60, .65); }
+  /* one screen, cut in two: what you type lies on top of what it finds */
+  .library :global(.typed) { position: relative; z-index: 1; display: block; width: 76.54%; margin: .32% 0 calc(.32% - 1.4cqw) calc(.24% - 1.6cqw); transform: rotate(-3deg); }
+  .library :global(.typed img) { border-radius: 99rem; }
+  .library :global(.found) { display: block; transform: rotate(-3deg); }
+  .library :global(.found img) { border-radius: 1.6cqw; }
+  .library figcaption { max-width: 27em; margin-top: 2.125rem; color: #cfdcff; font-size: clamp(1rem, 1.3vw, 1.1875rem); font-weight: 600; line-height: 1.34; letter-spacing: -.02em; }
+
+  /* ---- slot */
+  /* the picture is the section: the camera fills it from the right edge, the text stands in the free corner above it */
+  .slot { --bg: #f6b02c; --ink: #461e00; --head: #7c3000; --ghost: #efa61c; --wide: min(100vw, 60vw + 38rem); --down: min(4vw, 3.75rem); box-sizing: border-box; height: calc(var(--wide) * 1.0913 + var(--down) + 1.75rem); }
+  .slot :global(.ghost) { width: 44rem; left: calc(50vw - 62rem); top: 1rem; }
+  .slot h2, .slot .say { margin-left: 45%; }
+  .slot h2 { margin-top: -1.5rem; }
+  .slot h2 span { display: block; white-space: nowrap; }
+  .slot .say { max-width: 23em; font-weight: 400; }
+  .dropin { --done: var(--wide-done); --slide: var(--wide-slide); --lip: var(--wide-lip); --middle: var(--wide-middle); --x: var(--wide-lift-x); --y: var(--wide-lift-y); --s: var(--wide-lift-s);
+    position: absolute; z-index: 1; right: 0; top: var(--down); width: var(--wide); pointer-events: none; }
+  .dropin :global(img) { display: block; width: 100%; height: auto; max-width: none; }
+  .dropin :global(.done), .dropin .lip { position: absolute; inset: var(--done); }
+  .dropin .lip { display: none; inset: var(--slide); clip-path: var(--lip); }
+
+  /* ---- editor */
+  .editor { --bg: #07513a; --ink: #c4f2d9; --head: #7df2b4; --ghost: #0b5e44; text-align: center; }
+  .editor :global(.ghost) { width: min(78.125rem, 96vw); left: calc(50% - min(39.0625rem, 48vw)); top: 11.25rem; }
+  .editor h2 { max-width: 11em; margin-inline: auto; }
+  .editor .say { max-width: 25em; margin-inline: auto; }
+  .desk { position: relative; width: 100vw; margin: clamp(2.5rem, 4.4vw, 4.375rem) 0 0 calc(50% - 50vw); display: grid; justify-items: center; }
+  .desk :global(.pad) { width: min(43vw, 36rem); }
+  .desk :global(.pad img) { width: 100%; height: auto; border-radius: min(3.4vw, 3rem); box-shadow: 0 3.75rem 5.625rem -1.875rem rgba(0, 20, 12, .8); }
+  .desk :global(.strip) { position: absolute; width: min(25.4vw, 30rem); transform: rotate(-6deg); }
+  .desk :global(.strip img) { width: 100%; height: auto; border-radius: min(1.6vw, 1.5rem); box-shadow: 0 1.875rem 3.125rem -1.125rem rgba(0, 20, 12, .75); }
+  .desk :global(.s1) { right: calc(50% + min(21.5vw, 18rem) + 1.2vw); top: 13%; }
+  .desk :global(.s2) { right: calc(50% + min(21.5vw, 18rem) + 2.4vw); top: 47%; }
+  .desk :global(.s3) { left: calc(50% + min(21.5vw, 18rem) + 2.4vw); top: 30%; }
+  .desk :global(.s4) { left: calc(50% + min(21.5vw, 18rem) + 1.2vw); top: 64%; }
+  .editor .aside { max-width: 31em; margin: clamp(2.125rem, 3.4vw, 3.375rem) auto 0; color: #a9ebc9; }
+
+  /* ---- read */
+  .read { --bg: #ffa1bf; --deep: #f47fa6; --ink: #6b0c33; --head: #92083e; --ghost: #ff94b6; padding-bottom: 0; }
+  .read :global(.ghost) { width: min(68.75rem, 90vw); right: -18.75rem; top: -3.75rem; }
+  /* one table under the iPhone and the light box, and one picture of both. --box is the width of the light box; the rest of the picture lies around it */
+  .read .wrap { --edge: max(var(--gut), (100vw - 80rem) / 2); --box: calc(.585 * (100vw - 2 * var(--edge)) + 1.25rem + min(var(--edge) - 1rem, 10rem)); display: grid; grid-template-columns: minmax(0, 37fr) minmax(0, 58.5fr); gap: 0 4.5%; }
+  .read h2 { grid-column: 1 / -1; margin-bottom: 1.75rem; }
+  .side { grid-column: 2; padding-bottom: calc(.327 * var(--box) + .3 * var(--cut) - 3.5rem); }
+  .read .panel { margin: clamp(6.25rem, 7.4vw, 7.5rem) calc(-1 * var(--edge)) 0 0; padding: 0 var(--edge) 2.125rem 2.5rem; background: var(--deep); border-radius: 2rem 0 0 2rem; }
+  .read :global(.table) { display: block; position: relative; width: var(--box); aspect-ratio: var(--ratio); margin: 0 0 -3.5rem -3.75rem; translate: 0 -4.75rem; pointer-events: none; }
+  .read :global(.table img) { position: absolute; left: var(--x); top: var(--y); width: var(--w); height: var(--h); max-width: none; }
+  .read figcaption { position: relative; font-size: clamp(1.0625rem, 1.35vw, 1.25rem); line-height: 1.4; letter-spacing: -.018em; color: #42021d; text-wrap: pretty; }
+  .read figcaption a { white-space: nowrap; color: inherit; font-weight: 650; text-underline-offset: 3px; }
+
+  /* ---- share */
+  .share { --bg: #8ccbf2; --ink: #14384f; --head: #0c2a55; --ghost: #7fc1ea; }
+  .share :global(.ghost) { width: 78rem; right: -30rem; top: 4rem; transform: rotate(-8deg); }
+  .share .wrap { display: grid; grid-template: auto auto 1fr auto / minmax(0, 1fr) min(27.5vw, 25.5rem); column-gap: 3.5%; }
+  .share h2 { grid-column: 1 / 3; }
+  /* the body of the viewer covers 15 to 84 % of its frame, and stands against the words. The photo on the card has 762 pixels, so the frame stays small enough for them */
+  .share :global(.viewer) { --frame: min(90vw, 1400px); grid-area: 2 / 1 / 4 / 2; margin: calc(var(--frame) * -.03) 0 calc(var(--frame) * -.02) calc(100% - .8 * var(--frame)); }
+  .tell { position: relative; grid-area: 2 / 2; margin-top: clamp(1.5rem, 3.4vw, 3.25rem); }
+  .tell .say { margin: 0; font-size: clamp(1.25rem, 1.7vw, 1.625rem); font-weight: 400; line-height: 1.32; letter-spacing: -.025em; }
+  .tell .aside { margin: 1.375rem 0 0; color: var(--head); }
+  .fine { margin: 1rem 0 0; font-size: 1rem; line-height: 1.44; letter-spacing: -.012em; text-wrap: pretty; }
+  .fine span { display: block; margin-top: .375rem; font-size: .875rem; opacity: .85; }
+  /* the second half: two boxes of slides, as large as the viewer. To the right their picture has room for the shadows */
+  .give { grid-area: 4 / 1 / 5 / 3; display: grid; --out: min(max(var(--gut), (100vw - 80rem) / 2), 9rem); grid-template-columns: minmax(0, 36fr) minmax(0, 62fr); gap: 2%; align-items: center; margin-top: clamp(4.5rem, 8vw, 7.5rem); }
+  .give p { margin: 1.25rem 0 0; font-size: clamp(1.0625rem, 1.35vw, 1.25rem); line-height: 1.42; letter-spacing: -.018em; text-wrap: pretty; }
+  .give .say { margin-top: 1rem; font-size: clamp(1.25rem, 1.7vw, 1.625rem); font-weight: 400; line-height: 1.32; letter-spacing: -.025em; }
+  .give strong { display: block; color: var(--head); font-size: 1.125em; letter-spacing: -.03em; }
+  .give .more { margin-top: 1.625rem; }
+  .give .how { position: relative; z-index: 1; }
+  .give :global(.slides) { display: block; margin: 0 calc(-17.6% - 1.16 * var(--out)) 0 -10%; }
+  .give :global(img) { display: block; width: 100%; height: auto; }
+  @media (scripting: none) { .try { display: none; } }
+
+  /* ---- pro: the camera and the white balance, one after the other */
+  .pro { --bg: #451031; --ink: #f7d9e6; --head: #ffc46b; --ghost: #54173e; }
+  .pro .wrap { container-type: inline-size; }
+  .pro :global(.ghost) { width: 74rem; right: -30rem; top: 34rem; }
+  .why { position: relative; box-sizing: border-box; min-height: 25cqw; padding-right: 38%; margin-top: clamp(3rem, 4.6vw, 4.375rem); }
+  .why .say { margin: 0; }
+  .why .aside { margin: 1.625rem 0 0; color: #ffc46b; }
+  .extra { display: grid; grid-template-columns: 42.5fr 48fr; gap: 9.5%; align-items: end; margin-top: clamp(4rem, 7vw, 6.5rem); }
+  .extra :global(img) { width: 100%; height: auto; border-radius: 6.2%/18.8%; box-shadow: 0 2rem 3.5rem -1rem rgba(20, 0, 14, .8); }
+  .extra h3 { margin: 1.75rem 0 0; color: #fff; font-size: clamp(1.625rem, 2.3vw, 2.125rem); font-weight: 750; line-height: 1.08; letter-spacing: -.04em; text-wrap: balance; }
+  .extra p { margin: .625rem 0 0; font-size: clamp(1.0625rem, 1.35vw, 1.25rem); line-height: 1.42; letter-spacing: -.018em; text-wrap: pretty; }
+  .extra a { color: inherit; font-weight: 650; text-underline-offset: 3px; }
+  .extra .sum { margin: 0 0 1.25rem; color: #fff; font-size: clamp(2.75rem, 5.1vw, 4.875rem); font-weight: 800; line-height: .98; letter-spacing: -.048em; }
+  .sum span { color: #ffc46b; white-space: nowrap; }
+
+  /* ---- mac: the laptop is drawn whole and runs off the left edge. --f is its width, never more than half its pixels; --lid is where its screen half ends */
+  .mac { --bg: #ff7f32; --ink: #471800; --head: #3a1200; --ghost: #f5701f; }
+  .mac :global(.ghost) { width: 100rem; left: calc(50vw - 49rem); bottom: 2.4rem; }
+  .mac .say { font-weight: 400; }
+  .mac :global(img) { display: block; width: 100%; height: auto; }
+  .bench { --f: min(108vw, 1903px); --side: max(var(--gut), (100vw - 80rem) / 2); --col: min(31vw, 30rem); --lid: min(100vw - var(--side) - var(--col) - clamp(2rem, 4vw, 4rem), .8 * var(--f)); position: relative; z-index: 2; display: grid; }
+  .bench > :global(*) { grid-area: 1 / 1; }
+  .bench :global(.laptop) { width: var(--f); margin-left: calc(var(--lid) - .9115 * var(--f)); }
+  .bench .copy { align-self: center; justify-self: end; box-sizing: border-box; width: var(--col); margin: 0 var(--side) calc(.05 * var(--f)) 0; }
+  .slotwise { display: grid; grid-template-columns: 34fr 58fr; gap: 8%; align-items: center; margin-top: clamp(4rem, 7vw, 6.5rem); }
+  .slotwise h3 { margin: 0; color: var(--head); font-size: clamp(2rem, 3.4vw, 3.25rem); font-weight: 800; line-height: 1; letter-spacing: -.045em; text-wrap: balance; }
+  .slotwise p { margin: 1rem 0 0; font-size: clamp(1.0625rem, 1.5vw, 1.375rem); line-height: 1.4; letter-spacing: -.02em; text-wrap: pretty; }
+  .slotwise .terms { font-weight: 650; text-wrap: balance; }
+  .mac :global(.table) { justify-self: end; width: min(100%, 858px); }
+  .mac :global(.table img) { border-radius: 1.125rem; box-shadow: 0 2.25rem 4rem -1rem rgba(110, 32, 0, .6); }
+
+  /* ---- devices: the quiet one. The iPad runs off the right edge; --f is its width, never more than half its pixels */
+  .devices { --bg: #e6eaef; --ink: #434d5c; --head: #1b2230; --ghost: #d9dfe7; }
+  .devices :global(.ghost) { width: 68rem; left: calc(50vw + 6.3rem); top: 18.5rem; }
+  .pair { --f: min(79.4vw, 1500px); --side: max(var(--gut), (100vw - 80rem) / 2); --col: min(26vw, 24.5rem); position: relative; display: grid; grid-template: auto 1fr / var(--col); min-height: calc(.7667 * var(--f)); margin-top: clamp(2.5rem, 3.8vw, 3.5rem); }
+  .pair .say { margin: 0; }
+  .pair :global(img) { display: block; width: 100%; height: auto; }
+  .pair :global(.ipad) { position: absolute; top: 0; left: max(var(--col) + clamp(2rem, 4vw, 4rem), 100vw - var(--side) - .85 * var(--f)); width: var(--f); }
+  /* true relative size: 13-inch iPad screen 264.8 mm wide, iPhone 17 Pro 66.6 mm, each framed at its own pixel density */
+  .pair :global(.iphone) { align-self: end; width: calc(.2583 * var(--f)); margin-top: 2rem; }
+  .devices .aside { margin: 1.875rem 0 0; color: #5a6577; }
+
+  /* ---- duo: the phone itself is in Duo.astro */
+  .duo { --bg: #18244f; --ink: #d3dcfb; --head: #ffcf4a; --ghost: #202e60; }
+  .duo :global(.ghost) { width: 100rem; left: calc(50vw - 27rem); bottom: 6rem; }
+  .duo .wrap { container-type: inline-size; }
+  .words { display: grid; grid-template-columns: 43fr 51fr; gap: 6%; align-items: end; }
+  .words .say { margin: 0; text-wrap: balance; }
+
+  /* ---- connect */
+  .connect { --bg: #09bfb4; --ink: #02302e; --head: #02302e; padding-bottom: calc(var(--cut) + 4.5rem); background: linear-gradient(#08b2a8 30%, #09c1b6 70%); }
+  .connect :global(.scene img) { width: 100%; height: auto; margin-top: -16vw; -webkit-mask-image: linear-gradient(transparent 4%, #000 20%, #000 80%, transparent 98%); mask-image: linear-gradient(transparent 4%, #000 20%, #000 80%, transparent 98%); }
+  .ways { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(3, 1fr); margin-top: -10.4vw; }
+  .ways p { width: min(17em, 82%); margin: 0 auto; font-size: clamp(1rem, 1.45vw, 1.3125rem); line-height: 1.38; letter-spacing: -.02em; }
+  .ways strong { display: block; font-size: min(1.45em, 2.35vw); white-space: nowrap; font-weight: 750; line-height: 1.2; letter-spacing: -.035em; }
+  .connect .more { margin-top: clamp(2.125rem, 3.6vw, 3.5rem); margin-bottom: 0; text-align: center; }
+  .connect .more + .more { margin-top: 1.5rem; }
+
+  /* ---- cameras */
+  .cameras { --bg: #cfe53a; --ink: #37420a; --head: #28300a; --ghost: #c2d927; }
+  .cameras { padding-bottom: calc(var(--cut) + clamp(11.875rem, 17vw, 18.75rem)); }
+  /* a focus ring that follows the slanted edge, below every word */
+  .cameras :global(.ghost) { width: max(62.5rem, 108vw); height: auto; left: -4vw; bottom: calc(var(--cut) * .5); transform: rotate(3.4deg); }
+  .cameras .model { margin: .02em 0 0 -.05em; font-size: min(27vw, 24.375rem); font-weight: 800; line-height: .92; letter-spacing: -.065em; color: #28300a; }
+  .rest { display: grid; grid-template-columns: 5fr 8fr; gap: 6%; align-items: start; margin-top: 2.125rem; }
+  .rest .say { margin: 0; font-weight: 400; }
+  .rest ul { display: flex; flex-wrap: wrap; gap: .1em .62em; margin: 0; padding: 0; list-style: none; font-size: clamp(1.75rem, 3.3vw, 3rem); font-weight: 700; line-height: 1.16; letter-spacing: -.045em; }
+  .rest li { white-space: nowrap; }
+  .cameras .more { margin: 2.5rem 0 0; }
+
+  /* ---- things */
+  .things { --bg: #15161d; --ink: #c9ccd8; --head: #ff6a4d; --ghost: #20222c; }
+  .things :global(.ghost) { width: 54rem; left: calc(50vw - 1.2rem); top: 8rem; }
+  .things ul { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(1.625rem, 2.8vw, 2.75rem) 7%; margin: clamp(2.375rem, 4vw, 3.875rem) 0 0; padding: 0; list-style: none; }
+  .things li { display: grid; grid-template-columns: 7.25rem 1fr; gap: 1.625rem; align-items: center; }
+  .things :global(img) { width: 7.25rem; height: 7.25rem; }
+  .things h3 { margin: 0; color: #fff; font-size: clamp(1.3125rem, 1.7vw, 1.5625rem); font-weight: 700; letter-spacing: -.035em; }
+  .things li p { margin: .3125rem 0 0; font-size: 1.0625rem; line-height: 1.44; letter-spacing: -.012em; text-wrap: pretty; }
+  .things a { color: #fff; text-underline-offset: 3px; }
+
+  /* ---- questions */
+  .faq { --bg: #d8cdfb; --ink: #2f1f5e; --head: #4a22a8; --ghost: #cbbef6; }
+  /* the drawing keeps to the empty column under the headline, clear of the answers */
+  .faq :global(.ghost) { --side: max(var(--gut), (100vw - 80rem) / 2); left: -2.5rem; width: calc(var(--side) + (100vw - 2 * var(--side)) * .38 + 2.5rem); top: calc(var(--cut) + clamp(4rem, 6.4vw, 6.5rem) + 3 * clamp(2.625rem, 4.5vw, 4.25rem) + 2.75rem); }
+  .faq .wrap { display: grid; grid-template-columns: 5fr 7fr; gap: 7%; align-items: start; }
+  .faq h2 { font-size: clamp(2.625rem, 4.5vw, 4.25rem); }
+  details { border-top: 2px solid #a893e6; }
+  details:last-child { border-bottom: 2px solid #a893e6; }
+  summary { display: flex; justify-content: space-between; gap: 1.25rem; padding: 1.25rem 0; cursor: pointer; font-size: clamp(1.25rem, 1.65vw, 1.5rem); font-weight: 700; line-height: 1.22; letter-spacing: -.03em; text-wrap: balance; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; flex: none; font-weight: 400; font-size: 1.5em; line-height: .8; color: #4a22a8; }
+  details[open] summary::after { content: "\2212"; }
+  details p { max-width: 38em; margin: -.25rem 0 1.5rem; font-size: 1.125rem; line-height: 1.5; letter-spacing: -.012em; }
+  details a { color: inherit; font-weight: 600; text-underline-offset: 3px; }
+
+  /* ---- last call */
+  .last { --bg: #e0290a; --ink: #fff; --head: #fff; padding: 0; margin-bottom: 0; background: linear-gradient(#dc2706, #e62c0c); }
+  .stage { position: relative; width: 100%; aspect-ratio: 2560 / 1700; }
+  .stage > :global(picture img) { width: 100%; height: auto; max-width: none; }
+  .stage .lip { position: absolute; left: 77.71%; top: 26.32%; width: 13.03%; height: 20.65%; clip-path: polygon(-60% -120%, 160% -120%, 160% 96.6%, -60% 71.3%); }
+  .stage .lip :global(img) { width: 100%; height: 100%; }
+  .last > .wrap { position: absolute; inset: calc(var(--cut) + 8.6vw) 0 auto; }
+  .last h2 { max-width: 6.6em; }
+  @media (min-width: 701px) { .stage { filter: brightness(.965); } }
+  .last .say { max-width: 13em; font-weight: 400; }
+  .last .buy { flex-direction: column; align-items: flex-start; }
+  .last .req { max-width: min(21rem, 28vw); text-wrap: pretty; }
+
+  /* ---- the slot and the toast move only while you scroll past them. Their styles are here; docs/design-guide.md, "Movement", lists everything that moves */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .dropin { --from: 28%; --to: 46%; view-timeline: --dropin block; }
+      .dropin .lip { display: block; }
+      .dropin :global(.dropping) { display: block; transform-origin: var(--middle); animation: drop both linear; animation-timeline: --dropin; animation-range: cover var(--from) cover var(--to); }
+      .dropin :global(.done) { animation: glow both linear; animation-timeline: --dropin; animation-range: cover var(--to) cover calc(var(--to) + 1%); }
+      @media (max-width: 700px) { .dropin { --from: 22%; --to: 40%; } }
+      .stage { view-timeline: --stage block; }
+      .stage :global(.popping) { display: block; width: 100%; height: 100%; animation: pop both linear; animation-timeline: --stage; animation-range: cover 38% cover 52%; }
+    }
+  }
+  @keyframes drop { from { transform: translate(var(--x), var(--y)) scale(var(--s)); } to { transform: none; } }
+  @keyframes glow { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes pop { from { transform: translate(-3.6%, 96%); } 70% { transform: translate(.3%, -6%); } to { transform: none; } }
+
+  @media (min-width: 1001px) and (max-width: 1140px) {
+    .hero { height: calc(74.4vw + 44px); }
+    .pitch { padding-top: 84px; }
+    .library .wrap { height: calc((100vw - 2 * var(--gut)) * .86 + 40px); --down: 7cqw; }
+    .tell { margin-top: 0; }
+    .tell .say { font-size: 1.125rem; }
+    .tell .aside { margin-top: 1rem; }
+    .fine { margin-top: .625rem; font-size: .9375rem; }
+  }
+
+  /* ---- tablets: one column of words, art still at full size */
+  @media (max-width: 1000px) {
+    .hero { height: auto; display: flex; flex-direction: column; }
+    .hero .pitch { order: 1; }
+    .hero .scene { order: 2; position: relative; margin-top: -21vw; container-type: normal; }
+    .hero .art { --fade-from: .14; --fade-to: .34; position: relative; left: 0; width: 100%; }
+    .hero .art > :global(picture img) { --fade: linear-gradient(transparent calc(var(--fade-from) * 100%), #000 calc(var(--fade-to) * 100%)); -webkit-mask-image: var(--fade); mask-image: var(--fade); }
+
+    .library .wrap { height: calc((100vw - 2 * var(--gut)) * .94 + 40px); --down: 12cqw; }
+    .library .copy { width: 46cqw; }
+    .library h2 { font-size: min(42px, 5.1vw); width: auto; }
+    .library figcaption { margin-top: 26px; }
+
+    .slot { --down: 11.5rem; }
+    .slot h2, .slot .say { margin-left: 0; }
+    .slot :global(.ghost) { left: auto; right: -400px; top: -40px; }
+
+    /* the words first, then the table from edge to edge */
+    .read .wrap { --box: 57vw; display: block; }
+    .read h2 { margin: 0; }
+    .read .say { max-width: 27em; }
+    .side { padding: 0; }
+    .read .panel { margin: calc(6vw + 20px) calc(-1 * var(--gut)) 0; padding: 0 0 calc(.4 * var(--cut) + 20px); background: none; border-radius: 0; }
+    .read :global(.table) { margin: 0 0 0 calc(38.5vw + 12px); translate: none; }
+    .read figcaption { min-height: 18vw; margin: 14px var(--gut) 0 44vw; }
+
+    /* the words first, then the laptop: its lid ends at the text's edge, the base runs on */
+    .bench { --f: 150vw; --lid: 100vw - var(--gut); display: block; }
+    .bench .copy { justify-self: stretch; width: auto; margin: 0 var(--gut) 44px; }
+    .bench .say, .pair .say { max-width: 27em; }
+    .bench :global(.laptop) { display: block; }
+    .words { grid-template-columns: 1fr; gap: 14px; }
+    .words .say { max-width: 27em; }
+    .pair { --f: 108vw; display: block; margin-top: 1rem; }
+    .pair :global(.ipad) { position: relative; display: block; left: 0; margin-top: 40px; }
+    .pair :global(.iphone) { display: block; margin-top: 32px; }
+    .devices .aside { max-width: 11em; margin: -6.5rem 0 0 calc(.2583 * 108vw + 28px); font-size: 24px; line-height: 1.22; }
+    .devices :global(.ghost) { width: 70vw; left: 56vw; top: 21vw; }
+    .share .wrap { grid-template: auto auto auto auto / 1fr 1fr; }
+    .share :global(.viewer) { --frame: 118vw; grid-area: 2 / 1 / 3 / 3; margin: 0 0 0 calc(50% - .47 * var(--frame)); }
+    .tell { grid-area: 3 / 1 / 4 / 3; margin-top: 8px; }
+    .give { display: flex; flex-direction: column; align-items: stretch; gap: 0; margin-top: 64px; }
+    .give .how { display: contents; }
+    .give h2 { order: 0; }
+    .give .say { order: 1; }
+    .give :global(.slides) { order: 2; width: 104vw; margin: 12px 0 0 calc(50% - 50vw); }
+    .give .how > :not(h2, .say) { order: 3; max-width: 36em; }
+    .things li { grid-template-columns: 84px 1fr; gap: 18px; }
+    .things :global(.ghost) { width: 44rem; left: 48vw; top: 82px; }
+    .things :global(img) { width: 84px; height: 84px; }
+    .faq .wrap { grid-template-columns: 1fr; gap: 30px; }
+    .faq :global(.ghost) { display: none; }
+    .stage > :global(picture img) { width: 100%; }
+    .last > .wrap { inset: calc(var(--cut) + 34px) 0 auto; }
+  }
+
+  /* ---- phones */
+  @media (max-width: 700px) {
+    br.s { display: inline; }
+    .more a { display: inline-block; padding: 12px 0; margin: -12px 0; }
+    .pitch { padding-top: 86px; }
+    .hero .scene { margin-top: -8px; }
+    .hero .art { --fade-from: 0; --fade-to: .13; aspect-ratio: 1755 / 2100; }
+
+    .library :global(.ghost) { width: 1500px; }
+    .library .wrap { height: 1240px; height: calc(300px + 236vw); container-type: normal; }
+    .library .copy, .library h2 { width: auto; }
+    .library h2 { font-size: 44px; }
+    .library :global(.tray) { position: relative; display: block; left: -30vw; top: 0; width: 118vw; margin-top: 4px; }
+    .library :global(.phone) { position: relative; display: block; top: 0; left: 9vw; width: 84vw; aspect-ratio: 1206 / 2352; margin-top: 34px; transform: rotate(7deg); }      /* the section cuts it off, so the phone picture has only the part that shows */
+    .library :global(.phone img) { border-radius: 30px 30px 0 0; }
+    .library .search { position: relative; top: 0; width: auto; margin-top: -48vw; }
+    .library :global(.typed) { margin: .32% 0 calc(.32% - 10px) calc(.24% - 8px); }
+    .library :global(.found img) { border-radius: 14px; }
+    .library figcaption { margin-top: 28px; }
+
+    .slot h2 { font-size: min(44px, 10.3vw); }
+    .slot :global(.ghost) { width: 560px; right: -260px; }
+    .slot { height: auto; display: flex; flex-direction: column; }
+    .slot .wrap { display: contents; }
+    .slot h2, .slot .say { position: relative; z-index: 2; margin-inline: var(--gut); }
+    .slot .say { order: 2; margin-top: -25vw; max-width: 16em; }
+    .dropin { --done: var(--phone-done); --slide: var(--phone-slide); --lip: var(--phone-lip); --middle: var(--phone-middle); --x: var(--phone-lift-x); --y: var(--phone-lift-y); --s: var(--phone-lift-s);
+      order: 1; position: relative; top: auto; margin-top: -8vw; }
+
+    .editor :global(.ghost) { width: 780px; top: 330px; }
+    .desk { display: block; padding: 0 var(--gut); }
+    .desk :global(.pad) { display: block; width: 100%; }
+    .desk :global(.pad img) { border-radius: 30px; }
+    .desk :global(.strip) { position: relative; inset: auto; display: block; width: 78vw; z-index: 2; }
+    .desk :global(.strip img) { border-radius: 16px; }
+    .desk :global(.s1) { margin: 0 0 -14px -34px; }
+    .desk :global(.s2) { margin: 0 0 18px 14vw; }
+    .desk :global(.s3) { margin: 18px 0 -12px -26px; }
+    .desk :global(.s4) { margin: 0 0 0 17vw; }
+
+    .read h2 { font-size: 44px; }
+    .read .panel { margin-top: 6px; padding-bottom: calc(var(--cut) + 54px); }
+    .read :global(.table) { position: static; width: auto; margin: 0; aspect-ratio: auto; }
+    .read :global(.table img) { display: block; position: static; width: 100%; height: auto; }
+    .read figcaption { min-height: 0; margin: -14px var(--gut) 0; }
+
+    .pro .wrap { container-type: normal; }
+    .pro :global(.ghost) { width: 760px; right: -420px; top: 520px; }
+    .why { min-height: 0; padding: 0; margin-top: 34px; }
+    .extra { grid-template-columns: 1fr; gap: 56px; margin-top: 64px; }
+
+    /* phones: both devices big enough to read, running off the screen. The Mac shows its settings, the iPad its tags and the first photos */
+    .bench { --f: 385vw; --lid: 100vw - 12px; }
+    .bench :global(.laptop) { width: calc(.31 * var(--f)); margin-left: calc(var(--lid) + (.64 - .9115) * var(--f)); }
+    .bench .copy { margin-bottom: 34px; }
+    .pair { --f: 230vw; }
+    .pair :global(.ipad) { left: -12px; width: calc(.47 * var(--f)); margin-top: 30px; }
+    .pair :global(.iphone) { margin: 26px auto 0; }
+    .slotwise { display: block; margin-top: 60px; }
+    .mac :global(.table) { display: block; justify-self: start; width: calc(100vw - 24px); margin: 30px 0 0 calc(12px - var(--gut)); }
+    .mac :global(.table img) { border-radius: 14px; }
+    .mac :global(.ghost) { width: 800px; left: -60px; bottom: calc(77vw + 22px); }
+
+    .devices .aside { max-width: none; margin: 26px 0 0; font-size: 17px; text-align: center; }
+    .devices :global(.ghost) { width: 412px; left: calc(50vw - 151px); top: auto; bottom: 175px; }
+
+    .duo .wrap { container-type: normal; }
+    .duo :global(.ghost) { width: 900px; left: -160px; bottom: 60px; }
+
+    .connect :global(.scene img) { width: 100%; margin: 6px 0 0; -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 86%, transparent); mask-image: linear-gradient(transparent, #000 12%, #000 86%, transparent); }
+    .ways { width: auto; margin: 0 var(--gut); grid-template-columns: 1fr; gap: 20px; }
+    .ways p { width: auto; font-size: 18px; margin: 0; }
+    .ways strong { font-size: 1.45em; }
+    .connect .more { text-align: left; }
+
+    .rest { grid-template-columns: 1fr; gap: 20px; margin-top: 22px; }
+    .share .wrap { display: block; }
+    .share :global(.ghost) { width: 900px; right: -520px; top: 260px; }
+    .share :global(.viewer) { --frame: min(100vw, 400px); margin: 22px auto 0 calc(50% - var(--frame) / 2); }
+    .tell { margin-top: -26px; }
+    .tell .say { font-size: 22px; line-height: 1.3; }
+    .give { margin-top: 56px; }
+    .give .say { font-size: 22px; line-height: 1.3; }
+    .give :global(.slides) { width: 100vw; margin: 12px 0 4px calc(-1 * var(--gut)); }
+    .things ul { grid-template-columns: 1fr; }
+    .things :global(.ghost) { width: 531px; left: calc(100vw - 105px); top: -101px; clip-path: inset(-10px 0 30% -10px); }
+
+    .last .req { max-width: none; }
+    .last { padding-top: 350px; }
+    .stage { width: 190vw; left: -88vw; }
+    .stage > :global(picture img) { width: 55%; margin-left: 45%; }      /* toast-m has the right 55% of the picture */
+    .last > .wrap { inset: calc(var(--cut) + 54px) 0 auto; }
+  }
+  @media (max-width: 374px) { .last { padding-top: 388px; } }      /* the small print takes a line more */
+</style>

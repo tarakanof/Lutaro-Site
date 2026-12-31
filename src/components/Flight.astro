@@ -1,0 +1,41 @@
+---
+/**
+ * The slides of the hero, flying from the box into the camera while the page scrolls.
+ * The picture under this canvas is a whole Blender render of the first moment. It is what everybody sees first, and all
+ * there is without WebGL 2, without scripts or under reduced motion. The canvas goes over the part where things move.
+ * src/scripts/hero.ts loads it after the first paint, src/scripts/flight.ts draws it.
+ */
+import type { ImageMetadata } from 'astro';
+import { srcset } from '../lib/pictures';
+
+const files = import.meta.glob<{ default: ImageMetadata }>('../assets/home/flight/*/*.webp', { eager: true });
+const plain = import.meta.glob<string>(['../assets/home/flight/*/mask.webp', '../assets/home/flight/*.json'], { eager: true, query: '?url', import: 'default' });
+
+async function picture(view: string, name: string, quality: number, widths: number[] = []) {
+  const src = files[`../assets/home/flight/${view}/${name}.webp`].default;
+  const own = { src, widths: [...widths, src.width], sizes: '' };
+  return [(await srcset(own, 'avif', quality)).set, (await srcset(own, 'webp', quality + 12)).set];
+}
+const load = async (view: string, widths: number[]) => ({
+  numbers: plain[`../assets/home/flight/${view}.json`],
+  pictures: {
+    base: await picture(view, 'base', 80, widths),
+    mask: [plain[`../assets/home/flight/${view}/mask.webp`]], // as it is: hard edges, no losses
+    floor: await picture(view, 'floor', 80),
+    deck: await picture(view, 'deck', 80),
+    crate: await picture(view, 'crate', 76),
+    slides: await picture(view, 'slides', 76),
+    lever: await picture(view, 'lever', 80),
+  },
+});
+const parts = { desktop: await load('desktop', [1200, 1700, 2240, 2900]), mobile: await load('mobile', [780, 1170]) };
+---
+<canvas class="flight" data-parts={JSON.stringify(parts)} aria-hidden="true"></canvas>
+<script>
+  import '../scripts/hero';
+</script>
+
+<style>
+  .flight { position: absolute; opacity: 0; pointer-events: none; }
+  .flight:global(.on) { opacity: 1; transition: opacity .2s; }
+</style>

@@ -1,0 +1,31 @@
+---
+/**
+ * One picture in AVIF with a WebP fallback, at the widths given. `mobile` swaps
+ * in another crop on phones, at its own quality if it names one. Decorative art passes alt="".
+ */
+import { PHONE, srcset, type Source } from '../lib/pictures';
+
+interface Props extends Source {
+  alt: string;
+  mobile?: Source & { quality?: number };
+  quality?: number;
+  eager?: boolean;
+  class?: string;
+}
+const { src, widths, sizes, alt, mobile, quality = 60, eager = false, class: className } = Astro.props;
+const own = { src, widths, sizes };
+const avif = await srcset(own, 'avif', quality);
+const webp = await srcset(own, 'webp', quality + 16);
+const small = mobile && { avif: await srcset(mobile, 'avif', mobile.quality ?? quality), webp: await srcset(mobile, 'webp', (mobile.quality ?? quality) + 16) };
+---
+<picture class={className}>
+  {mobile && small && (
+    <Fragment>
+      <source media={PHONE} type="image/avif" srcset={small.avif.set} sizes={mobile.sizes} width={mobile.src.width} height={mobile.src.height} />
+      <source media={PHONE} type="image/webp" srcset={small.webp.set} sizes={mobile.sizes} width={mobile.src.width} height={mobile.src.height} />
+    </Fragment>
+  )}
+  <source type="image/avif" srcset={avif.set} sizes={sizes} />
+  <img src={webp.last} srcset={webp.set} sizes={sizes} width={src.width} height={src.height} alt={alt}
+    loading={eager ? 'eager' : 'lazy'} decoding={eager ? 'auto' : 'async'} fetchpriority={eager ? 'high' : undefined} />
+</picture>

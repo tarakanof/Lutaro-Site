@@ -1,0 +1,244 @@
+---
+/**
+ * Every page that is there to be read: a band of color with the title, then the
+ * text. The column stands in the middle of the window and is `--column` wide; the
+ * title starts where the text starts. `contents` puts a list of the page's parts
+ * next to the column, or folded above the text on a smaller screen. `ghost` is the
+ * drawing in the band, the slot `object` the thing that stands there. The slot
+ * `bar` is for something that stays at the top; it says how high it is in `--bar`.
+ */
+import type { ComponentProps } from 'astro/types';
+import Ghost from '../components/Ghost.astro';
+import Base from './Base.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  tone?: 'red' | 'turquoise' | 'cobalt' | 'lime' | 'lilac' | 'amber';
+  contents?: { href: string; text: string }[];
+  ghost?: ComponentProps<typeof Ghost>['kind'];
+  /** A drawing behind the page itself, for pages without tables. */
+  behind?: ComponentProps<typeof Ghost>['kind'];
+  /** The page lays out its own columns. */
+  full?: boolean;
+  class?: string;
+}
+const { title, description, tone, contents = [], ghost, behind, full = false, class: className } = Astro.props;
+const beside = contents.length > 0;
+---
+<Base title={title} description={description} tone={tone}>
+  <Fragment slot="head"><slot name="head" /></Fragment>
+  <div class:list={['reading', className]}>
+    {behind && <div class="behind" aria-hidden="true"><Ghost kind={behind} /></div>}
+    <slot name="bar" />
+    <div class="band">
+      {ghost && <Ghost kind={ghost} />}
+      <div class:list={['wrap', { stands: Astro.slots.has('object') }]}>
+        <slot name="object" />
+        <slot name="title" />
+      </div>
+    </div>
+    <div class:list={['wrap prose', { full, beside }]}>
+      {beside && (
+        <Fragment>
+          <details class="contents contents-fold">
+            <summary>On this page</summary>
+            <ul>{contents.map((one) => <li><a href={one.href}>{one.text}</a></li>)}</ul>
+          </details>
+          <nav class="contents contents-side" aria-label="On this page">
+            <div>
+              <p>On this page</p>
+              <ul>{contents.map((one) => <li><a href={one.href}>{one.text}</a></li>)}</ul>
+            </div>
+          </nav>
+        </Fragment>
+      )}
+      <div class="text"><slot /></div>
+    </div>
+  </div>
+</Base>
+
+<style is:global>
+  .page {
+    color-scheme: light dark;
+    --text: #1d1d1f;
+    --text-secondary: #55555c;
+    --text-tertiary: #66666c;
+    --bg: #fff;
+    --surface: #f4f4f6;
+    --quiet: #f1f3f6;
+    --border: #dfdfe4;
+    --link: #0a55c8;
+    --warn: #fff0c9;
+    --warn-mark: #8a4b00;
+    --found: #ffe14d;
+    --menu: #15171f;
+    --menu-line: #30343f;
+    --slope: calc(var(--cut) * .8);
+    background: var(--bg);
+    color: var(--text);
+    --ghost: var(--band-ghost);
+    font-size: 1.125rem;
+    line-height: 1.55;
+    /* the column, what is left beside it, and how far a table may reach into that */
+    --column: 35rem;
+    --beside: calc((100vw - var(--column)) / 2 - var(--gut));
+    --out: clamp(0rem, var(--beside) - 15.5rem, 9rem);
+  }
+  .page.tone-turquoise { --accent: #08756e; --band-ghost: #0da399; }
+  .page.tone-cobalt { --accent: #1746d6; --band-ghost: #1f51e8; }
+  .page.tone-lime { --accent: #556300; --band-ghost: #c2d927; }
+  .page.tone-lilac { --accent: #5a3fb0; --band-ghost: #cbbef6; }
+  .page.tone-amber { --accent: #8a4b00; --band-ghost: #efa61c; }
+  @media (prefers-color-scheme: dark) {
+    .page {
+      --text: #f2f2f4;
+      --text-secondary: #b6b6bd;
+      --text-tertiary: #a2a2a9;
+      --bg: #14151b;
+      --surface: #1f2129;
+      --quiet: #1a1c24;
+      --border: #363945;
+      --link: #86b6ff;
+      --warn: #3a2b09;
+      --warn-mark: #ffc861;
+      --menu: #242731;
+      --menu-line: #3c414e;
+    }
+    .page.tone-turquoise { --accent: #45d3c8; }
+    .page.tone-cobalt { --accent: #93b1ff; }
+    .page.tone-lime { --accent: #cfe53a; }
+    .page.tone-lilac { --accent: #d0c2ff; }
+    .page.tone-amber { --accent: #f6b02c; }
+  }
+
+  /* ---- the band */
+  .reading .wrap { width: min(var(--column), 100% - 2 * var(--gut)); }
+  .band {
+    position: relative;
+    overflow: clip;
+    background: var(--band);
+    color: var(--on-band);
+    padding: clamp(6.5rem, 10vw, 9rem) 0 calc(var(--slope) + 2.125rem);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--slope)), 0 100%);
+  }
+  .band .wrap { position: relative; z-index: 1; }
+  .band .ghost { width: 46rem; left: calc(50vw + 9rem); top: -7rem; }
+  .band h1 { max-width: 15em; margin: 0; font-size: clamp(2.25rem, 4.2vw, 3.375rem); font-weight: 800; line-height: 1; letter-spacing: -.045em; text-wrap: balance; }
+  .band p { margin: 1rem 0 0; font-size: 1.0625rem; font-weight: 500; }
+  .band .meta { color: inherit; }
+  /* What stands in the band: beside the column where there is room, else in its right corner. A phone puts it next to the first lines. */
+  .stands { --object: clamp(9rem, 100vw / 2 - var(--column) / 2 - var(--gut), var(--object-max, 20rem)); }
+  .stands .object { position: absolute; left: calc(100% + 1rem); bottom: calc(var(--slope) * -.35 - 1rem); width: var(--object); }
+  .object img { width: 100%; }
+  @media (max-width: 1239px) {
+    .stands .object { --object: 11rem; left: auto; right: 0; }
+    .stands > :is(h1, p, nav) { max-width: calc(100% - 12rem); }
+  }
+  @media (max-width: 700px) {
+    .stands .object { position: static; float: right; width: 7rem; margin: -.75rem -.75rem .25rem .5rem; }
+    .stands > :is(h1, p, nav) { max-width: none; }
+  }
+  .band .meta code { background: rgb(0 0 0 / .28); color: inherit; }
+
+  .reading { position: relative; padding-bottom: 1.5rem; }      /* room inside, so that a drawing behind the page goes on to the footer */
+  .behind { --ghost: var(--quiet); position: absolute; z-index: -1; inset: 0; overflow: clip; }
+  .page { position: relative; z-index: 0; }
+
+  /* ---- the text and the list of its parts */
+  .prose { padding: 1.625rem 0 4.5rem; }
+  .text { min-width: 0; }
+  .text > :first-child { margin-top: 0; }
+  .prose .contents ul { list-style: none; margin: 0; padding: 0; }
+  .prose .contents li { margin: 0; }
+  .prose .contents a { display: block; color: var(--text); text-decoration: none; }
+  .prose .contents a:hover { text-decoration: underline; }
+  .contents-side { display: none; }
+  .contents-fold { margin-bottom: 1.75rem; border: solid var(--border); border-width: 1px 0; }
+  .contents-fold summary { padding: .8rem 0; font-weight: 650; cursor: pointer; }
+  .prose .contents-fold ul { padding-bottom: .7rem; }
+  .prose .contents-fold a { padding: .5rem 0 .5rem 1.05rem; line-height: 1.35; }
+  @media (min-width: 1240px) {
+    .beside { position: relative; }
+    .contents-fold { display: none; }
+    .contents-side { display: block; position: absolute; top: 1.625rem; bottom: 4.5rem; left: calc(100% + var(--out) + 1.5rem); width: min(15rem, var(--beside) - var(--out) - 1.5rem); }
+    .contents-side > div { position: sticky; top: calc(var(--bar, 0rem) + 1.5rem); max-height: calc(100vh - var(--bar, 0rem) - 3rem); overflow-y: auto; padding: .25rem 0 .25rem 1.25rem; border-left: 1px solid var(--border); font-size: .9375rem; line-height: 1.35; }
+    .contents-side p { margin: 0 0 .35rem; font-weight: 700; }
+    .prose .contents-side a { padding: .35rem 0; color: var(--text-secondary); }
+  }
+
+  /* ---- reading */
+  .prose a { color: var(--link); text-underline-offset: 3px; overflow-wrap: break-word; }
+  .prose h2 { margin: 3rem 0 .7rem; font-size: 1.75rem; font-weight: 750; line-height: 1.14; letter-spacing: -.032em; text-wrap: pretty; }
+  .prose h3 { margin: 2.1rem 0 .4rem; font-size: 1.1875rem; line-height: 1.3; letter-spacing: -.015em; }
+  .prose :is(h2, h3) { scroll-margin-top: calc(var(--bar, 0rem) + 1.5rem); }
+  .page :is(.prose, .foot) :is(a, button, summary) { scroll-margin: calc(var(--bar, 0rem) + .75rem) 0 .75rem; }
+  .prose .number { color: var(--accent); }
+  .prose p { margin: .9rem 0; }
+  .prose ul, .prose ol { margin: .9rem 0; padding-left: 1.25rem; }
+  .prose li { margin: .4rem 0; }
+  .prose li::marker { color: var(--accent); }
+  .prose ol { padding-left: 2.375rem; }
+  .prose ol > li { margin: .7rem 0; padding-left: .25rem; }
+  .prose ol > li::marker { font-size: 1.25em; font-weight: 800; letter-spacing: -.02em; }
+  .meta { color: var(--text-tertiary); }
+
+  /* ---- a path through the camera's menu, drawn like the menu itself */
+  .path { display: block; width: fit-content; max-width: 100%; margin: .9rem 0; padding: .8rem 1.1rem .85rem; background: var(--menu); color: #f3f4f7; border-radius: .625rem; font-size: 1rem; font-weight: 600; line-height: 1.35; }
+  .path + .path { margin-top: -.3rem; }
+  .path-for { display: block; margin-bottom: .55rem; color: #b9bdca; font-size: .875rem; font-weight: 500; }
+  .path-way { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .55rem; }
+  .path-key { padding: .16rem .45rem .14rem; border: 1.5px solid #b9bdca; border-radius: .3rem; font-size: .8125rem; font-weight: 700; letter-spacing: .02em; }
+  .path-step { color: #d5d8e1; }
+  .path-step:last-child { color: #fff; }
+  .path-arrow { margin-right: .3rem; color: #9298a8; font-weight: 500; }
+  .path-set, .path strong { color: #ffc24a; font-weight: 700; }
+  .path { --in: 0rem; margin-left: var(--in); max-width: calc(100% - var(--in)); }
+  .prose :is(ol + .path, ol + .path + .path, ol + .path + .path + .path) { --in: 2.625rem; }
+  .prose :is(ul + .path, ul + .path + .path) { --in: 1.25rem; }
+  @media (min-width: 1240px) {
+    /* tables and menu paths may reach into the room beside the column */
+    .page .text > :is(.overflow, table), .page .help-article > table { width: calc(100% + var(--out)); }
+    .text > .path, .help-article > .path { width: max-content; max-width: calc(100% + var(--out) - var(--in)); }
+  }
+
+  /* one line for every press, to follow with a finger while the other hand holds the camera */
+  @media (max-width: 700px) {
+    .path { width: auto; padding: .7rem 1rem .4rem; }
+    .path-way { display: block; }
+    .path-key { display: inline-block; margin-bottom: .55rem; }
+    .path-step { display: grid; grid-template-columns: 1.5rem 1fr; padding: .5rem 0; border-top: 1px solid var(--menu-line); }
+    .path-step:has(.path-set) { grid-template-columns: 1.5rem 1fr auto; }
+    .path-arrow { margin: 0; }
+  }
+
+  /* ---- asides */
+  .note { margin: 1.25rem 0; padding: .9rem 1.1rem; background: var(--surface); border-radius: .75rem; font-size: 1rem; }
+  .note > :first-child { margin-top: 0; }
+  .note > :last-child { margin-bottom: 0; }
+  .note-tip::before, .note-warning::before { display: block; margin-bottom: .15rem; font-weight: 750; }
+  .note-tip::before { content: "Tip"; color: var(--accent); }
+  .note-warning { background: var(--warn); }
+  .note-warning::before { content: "Warning"; color: var(--warn-mark); }
+
+  /* ---- tables */
+  .overflow { overflow-x: auto; }
+  .page table { border-collapse: collapse; width: 100%; font-size: .9375rem; line-height: 1.45; margin: 1rem 0 1.5rem; }
+  .page th, .page td { padding: .6rem 1rem .6rem 0; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+  .page :is(th, td):last-child { padding-right: 0; }
+  .page th { font-weight: 650; color: var(--text-secondary); }
+  @media (min-width: 701px) { .wide-table th { white-space: nowrap; } }
+  .page tr:first-child > th { border-bottom: 2px solid var(--text); }
+  @media (max-width: 700px) {
+    /* a row becomes a small list: its name, then every column with its heading */
+    .wide-table, .wide-table tbody, .wide-table tr, .wide-table td { display: block; }
+    .wide-table tr:first-child:has(th), .wide-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .page .wide-table { border-top: 2px solid var(--text); }
+    .wide-table tr { padding: .8rem 0; border-bottom: 1px solid var(--border); }
+    .page .wide-table td { padding: 0; border: 0; }
+    .page .wide-table td:first-child { font-size: 1.0625rem; font-weight: 650; }
+    .page .wide-table td[data-label] { display: flow-root; margin-top: .3rem; padding-left: 7.5rem; }
+    .wide-table td[data-label]::before { content: attr(data-label); float: left; width: 6.75rem; margin-left: -7.5rem; color: var(--text-tertiary); }
+    .wide-table td:empty { display: none !important; }
+  }
+</style>

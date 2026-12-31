@@ -302,9 +302,9 @@ function entryView(entry) {
     // of cameras will ever carry these, so the page states them in a sentence
     // rather than adding columns that would be blank on every other row.
     extras: [
-      entry.claims.creativeLook && `Creative Look: ${FEATURE_LABELS[entry.claims.creativeLook.value].toLowerCase()}`,
-      entry.claims.creativeStyle && `Creative Style: ${FEATURE_LABELS[entry.claims.creativeStyle.value].toLowerCase()}`,
-      entry.claims.bluetooth?.value === 'supported' && 'Bluetooth setup works',
+      entry.claims.creativeLook && `Creative Looks (${FEATURE_LABELS[entry.claims.creativeLook.value].toLowerCase()})`,
+      entry.claims.creativeStyle && `Creative Styles (${FEATURE_LABELS[entry.claims.creativeStyle.value].toLowerCase()})`,
+      entry.claims.bluetooth?.value === 'supported' && 'Bluetooth setup',
       entry.claims.remoteShutter?.value === 'supported' && 'remote shutter',
       entry.claims.liveView?.value === 'supported' && 'live view',
     ].filter(Boolean),

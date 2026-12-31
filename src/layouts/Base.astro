@@ -1,166 +1,147 @@
 ---
+import { getImage } from 'astro:assets';
+import icon from '../assets/home/icon.webp';
+import { base, SUPPORT_EMAIL } from '../lib/site.mjs';
+
 interface Props {
   title: string;
   description: string;
+  /** The page's color: the band behind the header and the title. */
+  tone?: 'red' | 'turquoise' | 'cobalt' | 'lime' | 'lilac' | 'amber';
+  /** The home page. Every other page uses Reading.astro, which adds the band and the text column. */
+  home?: boolean;
 }
-const { title, description } = Astro.props;
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const { title, description, tone = 'red', home = false } = Astro.props;
 const nav = [
-  { href: `${base}/`, label: 'Home' },
-  { href: `${base}/setup/`, label: 'Setup Guide' },
-  { href: `${base}/format/`, label: 'Profile Format' },
-  { href: `${base}/compatibility/`, label: 'Compatibility' },
-  { href: `${base}/privacy/`, label: 'Privacy' },
+  { href: `${base}/help/`, label: 'Help' },
+  { href: `${base}/compatibility/`, label: 'Cameras' },
+  { href: `${base}/format/`, label: 'Profile format', wide: true },
   { href: `${base}/support/`, label: 'Support' },
 ];
-const current = Astro.url.pathname;
+const foot = [...nav, { href: `${base}/setup/`, label: 'Camera setup' }, { href: `${base}/privacy/`, label: 'Privacy' }];
+const current = Astro.url.pathname.replace(/\/?$/, '/');
+const canonical = new URL(current, Astro.site).href;
+/** The page for unknown addresses has no address of its own. */
+const lost = current === `${base}/404/`;
+const card = new URL(`${base}/og.jpg`, Astro.site).href;
+const mark = await getImage({ src: icon, width: 120, format: 'webp', quality: 90 });
+const BAND = { red: '#d92509', turquoise: '#10b3a9', cobalt: '#1746d6', lime: '#cfe53a', lilac: '#d8cdfb', amber: '#f6b02c' };
 ---
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class={home ? 'home-root' : undefined}>
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>{title}</title>
 <meta name="description" content={description} />
+{lost ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+<meta name="theme-color" content={BAND[tone]} />
+{home && <meta name="color-scheme" content="only light" />}
+<link rel="icon" href={`${base}/favicon.ico`} sizes="48x48" />
+<link rel="icon" href={`${base}/favicon-96.png`} type="image/png" sizes="96x96" />
+<link rel="apple-touch-icon" href={`${base}/apple-touch-icon.png`} />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Lutaro" />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+{!lost && <meta property="og:url" content={canonical} />}
+<meta property="og:image" content={card} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Slides hop out of a long white box and into a red camera with four numbered slots, like bread into a toaster." />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={card} />
+<slot name="head" />
 </head>
-<body>
-<header>
-  <nav>
-    <a class="brand" href={`${base}/`}>Lutaro</a>
-    <div class="links">
-      {nav.map((item) => (
-        <a href={item.href} aria-current={current === item.href ? 'page' : undefined}>
-          {item.label}
-        </a>
-      ))}
-    </div>
+<body class:list={[home ? 'home' : 'page', `tone-${tone}`]}>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <nav class="wrap" aria-label="Main">
+    <a class="brand" href={`${base}/`} aria-current={home ? 'page' : undefined}><img src={mark.src} alt="" width="40" height="40" />Lutaro</a>
+    {nav.map((item) => (
+      <a class:list={{ wide: item.wide }} href={item.href} aria-current={current === item.href ? 'page' : current.startsWith(item.href) ? 'true' : undefined}>{item.label}</a>
+    ))}
   </nav>
 </header>
-
-<main>
-  <slot />
-</main>
-
-<footer>
-  <p>
-    Lutaro is an independent product - not made, owned, endorsed, or supported
-    by Sony. "Sony" and "α" are trademarks of their respective owners.
-    Support is provided by the developer: <a href="mailto:lutaro@akitaka.me">lutaro@akitaka.me</a>.
-  </p>
+<main id="main"><slot /></main>
+<footer class="foot">
+  <div class="wrap">
+    <nav aria-label="Footer">
+      {foot.map((item) => <a href={item.href}>{item.label}</a>)}
+      <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
+    </nav>
+    <p>
+      Lutaro is an independent app, not affiliated with or endorsed by Sony.
+      Sony and α are trademarks of Sony Group Corporation or its affiliates.
+      Apple, the Apple logo, iPhone, iPhone Duo, iPad, Mac and MacBook are
+      trademarks of Apple Inc. App Store is a service mark of Apple Inc. Kodak, Fujifilm and CineStill are
+      trademarks of their respective owners.
+    </p>
+  </div>
 </footer>
 
 <style is:global>
   :root {
-    color-scheme: light dark;
-    --text: #1d1d1f;
-    --text-secondary: #6e6e73;
-    /* Not #86868b: that is 3.6:1 on white, under WCAG AA for body text. */
-    --text-tertiary: #6c6c71;
-    --bg: #fff;
-    --surface: #f5f5f7;
-    --border: #e3e3e6;
-    --link: #0066cc;
+    --gut: clamp(1.25rem, 5.5vw, 5rem);
+    --cut: clamp(1.625rem, 6vw, 5.75rem);
+    --band: #d92509;
+    --on-band: #fff;
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --text: #f5f5f7;
-      --text-secondary: #a1a1a6;
-      --text-tertiary: #86868b;
-      --bg: #101012;
-      --surface: #1c1c1f;
-      --border: #333;
-      --link: #6cb2ff;
-    }
-  }
+  .tone-turquoise { --band: #10b3a9; --on-band: #02302e; }
+  .tone-cobalt { --band: #1746d6; --on-band: #fff; }
+  .tone-lime { --band: #cfe53a; --on-band: #28300a; }
+  .tone-lilac { --band: #d8cdfb; --on-band: #2c1a5e; }
+  .tone-amber { --band: #f6b02c; --on-band: #4a2403; }
+
+  /* Past 1920 px the art keeps growing with the window, so the type and the
+     columns, which are in rem, grow at the same rate.
+     The home page is one set of painted sections. It has no dark version, and the browser should not make one up. */
+  .home-root { color-scheme: only light; font-size: max(16px, 100vw / 120); }
+
   * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   body {
-    font: 17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     margin: 0;
-    color: var(--text);
-    background: var(--bg);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
   }
-  a { color: var(--link); }
-  h1 { font-size: 1.9rem; line-height: 1.2; margin-bottom: 0.25rem; }
-  h2 { font-size: 1.25rem; margin-top: 2.2rem; }
-  h3 { font-size: 1.05rem; margin-top: 1.6rem; }
-  ul, ol { padding-left: 1.25rem; }
+  img { display: block; max-width: 100%; height: auto; }
+  :focus-visible { outline: 3px solid currentColor; outline-offset: .25rem; border-radius: .375rem; }
+  .wrap { width: min(80rem, 100% - 2 * var(--gut)); margin-inline: auto; }
+  .skip { position: absolute; z-index: 20; left: .75rem; top: -5rem; padding: .625rem 1rem; background: #fff; color: #111; border-radius: .5rem; font-weight: 600; }
+  .skip:focus { top: .75rem; }
 
-  header nav {
-    max-width: 44rem;
-    margin: 0 auto;
-    padding: 1rem 1.25rem;
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 1rem;
-    border-bottom: 1px solid var(--border);
-  }
-  .brand {
-    font-weight: 700;
-    font-size: 1.05rem;
-    color: var(--text);
-    text-decoration: none;
-  }
-  header .links {
-    display: flex;
-    gap: 1.1rem;
-    flex-wrap: wrap;
-  }
-  header .links a {
-    color: var(--text-secondary);
-    text-decoration: none;
-    font-size: 0.88em;
-  }
-  header .links a:hover { color: var(--text); }
-  header .links a[aria-current="page"] { color: var(--text); font-weight: 600; }
+  .top { position: absolute; z-index: 10; inset: 0 0 auto; padding-top: clamp(.75rem, 1.8vw, 1.625rem); color: var(--on-band); }
+  .top nav { display: flex; align-items: center; gap: clamp(.875rem, 2.1vw, 1.875rem); font-size: 1.0625rem; font-weight: 500; letter-spacing: -.01em; }
+  .top a { color: inherit; text-decoration: none; padding: .5rem 0; }
+  .top a:hover, .top a[aria-current]:not(.brand) { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .375rem; }
+  .top .brand { display: flex; align-items: center; gap: .75rem; margin-right: auto; font-weight: 700; font-size: 1.3125rem; letter-spacing: -.03em; }
+  .top .brand img { width: 2.5rem; height: 2.5rem; border-radius: .575rem; }
 
-  main {
-    max-width: 44rem;
-    margin: 0 auto;
-    padding: 2.5rem 1.25rem 4rem;
-  }
+  .foot { position: relative; z-index: 1; padding: 4rem 0 4.5rem; background: #0a0d18; color: #b3b7c4; font-size: .875rem; line-height: 1.5; }
+  .foot nav { display: flex; flex-wrap: wrap; gap: .5rem 1.75rem; margin-bottom: 1.25rem; font-size: 1rem; font-weight: 600; }
+  .foot a { color: #fff; text-decoration: none; padding: .375rem 0; }
+  .foot a:hover { text-decoration: underline; text-underline-offset: .25rem; }
+  .foot p { max-width: 62em; margin: 0; }
 
-  footer {
-    max-width: 44rem;
-    margin: 0 auto;
-    padding: 1.5rem 1.25rem 3rem;
-    border-top: 1px solid var(--border);
-    font-size: 0.85em;
-    color: var(--text-tertiary);
+  @media (max-width: 700px) {
+    .top nav { gap: 16px; font-size: 15px; }
+    .top .brand { font-size: 19px; gap: 10px; }
+    .top .brand img { width: 34px; height: 34px; border-radius: 7.8px; }
+    .top .wide { display: none; }
+    /* links big enough for thumbs */
+    .top nav a:not(.brand) { padding: 13.5px 2px; }
+    .foot nav { row-gap: 0; }
+    .foot nav a { padding: 10px 0; }
   }
-
-  .meta { color: var(--text-tertiary); margin-top: 0; }
-  .path {
-    display: block;
-    padding: 0.55rem 0.8rem;
-    margin: 0.6rem 0;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    font-size: 0.92em;
+  @media (max-width: 350px) {
+    .top nav { gap: 10px; font-size: 14px; }
+    .top .brand { font-size: 17px; gap: 7px; }
+    .top .brand img { width: 30px; height: 30px; border-radius: 6.9px; }
   }
-  .note {
-    padding: 0.55rem 0.8rem;
-    margin: 0.6rem 0;
-    background: var(--surface);
-    border-radius: 8px;
-    font-size: 0.92em;
-    color: var(--text-secondary);
-  }
-  .overflow { overflow-x: auto; }
-  table {
-    border-collapse: collapse;
-    width: 100%;
-    font-size: 0.92em;
-    margin: 0.6rem 0;
-  }
-  th, td {
-    border: 1px solid var(--border);
-    padding: 0.45rem 0.6rem;
-    text-align: left;
-    vertical-align: top;
-  }
-  th { font-weight: 600; }
 </style>
 </body>
 </html>
