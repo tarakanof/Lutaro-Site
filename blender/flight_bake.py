@@ -43,8 +43,9 @@ for o in mesh: o.visible_camera=o.name=='cyc'
 w=1000; h=round(w*H/W); shade([bpy.data.objects['cyc']]); render(f'{DEST}/floor.png',w,h,SPP,view=KN); key.light_linking.receiver_collection=None
 for o in mesh: o.visible_camera=True
 window([(deck[0],deck[1]),(deck[2],deck[3])],0,W,H); mats=[bpy.data.materials[n].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'] for n in ('element','warm')]; old=[m.default_value for m in mats]
-for o in s.objects:                                                        # the two cold slots get the walls of the hot ones
-    if o.name.startswith('inner') and o.parent==T: o.data.materials[0]=bpy.data.materials['warm']
+for o in s.objects:                                                        # the two cold slots glow like the hot ones
+    for n,m in (('inner','warm'),('wire','element')):
+        if o.name.startswith(n) and o.parent==T: o.data.materials[0]=bpy.data.materials[m]
 for m,v in zip(mats,(14,5)): m.default_value=v
 render(f'{DEST}/glow.png',W,H,SPP,view=KN); s.render.use_border=False
 for m,v in zip(mats,old): m.default_value=v

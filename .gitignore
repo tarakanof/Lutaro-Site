@@ -4,3 +4,4 @@ dist/
 .design/
 __pycache__/
 blender/tex/
+redirects/

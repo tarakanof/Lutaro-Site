@@ -7,20 +7,32 @@ s=reset(); world((.92,.98,1,1),.25)
 sweep(lin('0E9C97'),(.20,.34,.33,1),(.14,.17,.17,1),x=420,back=60)
 ink=mat('rubber',(.016,.016,.018,1),rough=.45,rvar=.1); steel=mat('steel2',(.76,.77,.78,1),rough=.2,metal=1,rvar=.07); white=mat('shell',lin('F1EFE8'),rough=.4,coat=.25,rvar=.08); gold=mat('gold',(.85,.6,.2,1),rough=.25,metal=1)
 yel=mat('braid',lin('F7B51E'),rough=.6,bump=.5,bscale=16)
-A,B,C=((-8,-21,0),(-1,31,0),(3.6,2,0)) if mob else ((-35,-3,0),(-1.5,8,0),(33,2,0))
-# ---- 1. the cable: a fat braided coil, plug standing up like it wants to be picked
-K=empty('cable',A,(0,0,math.radians(18)))
-pts=[]
-for i in range(0,150):
-    t=i/150; a=2*math.pi*4.2*t; r=7.6-.55*math.sin(a*.37)-1.6*t; pts.append((r*math.cos(a),r*math.sin(a)*.92,.75+2.9*t+.25*math.sin(a*1.7)))
-pts+=[(4.2,-2.6,5.6),(2.2,-3.6,8.2),(.9,-3.35,10.0),(-.35,-3.05,11.0)]
-tube('cord',pts,.72,yel,K,res=4)
-P=empty('plug',(-1.4,-3.05,12.0),(math.radians(4),math.radians(-46),0)); P.parent=K
+A,B,C=((-8,-21,0),(-1,31,0),(3.6,2,0)) if mob else ((-33,-3,0),(-1.5,8,0),(33,2,0))
+# ---- 1. the cable: a fat coil with the same plug on both ends. One stands up like it wants to be picked, the other lies on the ground beside the coil
+K=empty('cable',A,(0,0,math.radians(18))); CR=.72
 def usb(P):
-    plate('relief',[rrect(1.75,1.35,.6,12)],1.8,.12,ink,P,4,(0,0,-.9)); plate('grip',[rrect(3.3,1.9,.9,16)],4.6,.32,white,P,6,(0,0,2.1)); plate('col',[rrect(3.0,1.62,.78,16)],.3,.06,steel,P,3,(0,0,4.45))
+    plate('relief',[rrect(1.75,1.75,.8,12)],1.8,.12,ink,P,4,(0,0,-.9)); plate('grip',[rrect(3.3,1.9,.9,16)],4.6,.32,white,P,6,(0,0,2.1)); plate('col',[rrect(3.0,1.62,.78,16)],.3,.06,steel,P,3,(0,0,4.45))
     plate('shell',[rrect(2.55,1.0,.5,16),rrect(2.3,.76,.38,16)],2.3,.07,steel,P,4,(0,0,5.65)); plate('tongue',[rrect(1.9,.22,.1,6)],1.9,.03,ink,P,2,(0,0,5.5))
     for i in range(8): box('pin',(.13,.05,1.5),.01,gold,P,(-.8+i*.23,-.13,5.6))
-usb(P)
+def plug(loc,d,roll):
+    """a plug at loc that points along d. Returns the points where the cord comes out of its sleeve, dead straight"""
+    P=empty('plug',loc,Vector(d).to_track_quat('Z','Y').to_euler()); P.parent=K; P.rotation_euler.rotate_axis('Z',math.radians(roll)); usb(P); d=Vector(d).normalized()
+    return [Vector(loc)-d*t for t in (.9,1.9,2.6,3.3)]
+def bend(a,ta,b,tb,n=16):
+    """from a, on its way along ta, to b, arriving along tb"""
+    return [(2*t**3-3*t*t+1)*a+(t**3-2*t*t+t)*ta+(3*t*t-2*t**3)*b+(t**3-t*t)*tb for t in [i/n for i in range(1,n)]]
+# three layers of the coil: in along the ground, out on top of that, and in again. A turn is always more than one cord away from the next.
+# It starts in front, where the loose end comes in from the right, and ends in front too, from where the other end rises to the left
+path=[]; N=40; a=math.radians(-100)
+for q,(r0,r1,turns) in enumerate(((8.2,5.0,2.1),(5.0,7.9,1.9),(7.9,5.2,1.9))):
+    m=round(turns*N); c=.5 if q else 0                     # c: half a turn to climb onto the layer below, before it starts to move over it
+    for i in range(m): n=i/N; e=min(1,n/.35); z=CR+2.02*CR*(q-1+e*e*(3-2*e) if q else 0); r=r0+(r1-r0)*max(0,(n-c)/(turns-c)); path.append(Vector((r*math.cos(a),r*math.sin(a),z))); a-=2*math.pi/N
+go=lambda i,j,k: (path[i]-path[j]).normalized()*k
+UPP=((-6.6,-5.4,11.6),(-.56,.02,.83),80); LOW=((9.8,-5.6,.97),(.95,.30,0),0) if mob else ((9.6,-8.4,.97),(.99,.10,0),0)
+up_=plug(*UPP); low_=plug(*LOW); d1,d2=[Vector(q[1]).normalized() for q in (UPP,LOW)]
+cord=low_+bend(low_[-1],d2*-7,path[0],go(1,0,7))+path+bend(path[-1],go(-1,-2,9),up_[-1],d1*8)+up_[::-1]
+tube('cord',cord,CR,yel,K,res=4)
+near=min(((cord[i]-cord[j]).length,i,j) for i in range(len(cord)) for j in range(i+14,len(cord))); print('CORD',[round(v,2) for v in near],'of',len(cord),'thick',2*CR)
 # ---- 2. the router
 R=empty('router',B,(0,0,math.radians(-8 if not mob else 10)))
 plate('r',[rrect(21,13,3.2,16)],3.6,1.0,white,R,7,(0,0,3.0)); plate('rb',[rrect(19.6,11.6,2.8,16)],1.0,.2,ink,R,3,(0,0,.9))
@@ -39,6 +51,7 @@ for r in (3.3,5.6,7.9): tube('arc',[(r*math.sin(math.radians(a)),0,5.6+r*math.co
 for r in (3.3,5.6,7.9): tube('strut',[(0,0,5.6),(0,0,5.6+r)],.13,wire,S)
 inslot(T,0,'deep-water',4.1,1.2); inslot(T,3,'cape-gold',3.9,-1)
 sun('key',(.6,.8,-1.0),4.0,.8,(1,.95,.88)); area('soft',(-46,-50,46),(-4,0,8),40,10500,(1,.98,.95)); area('strip',(36,-56,34),(20,0,8),9,9000,(1,1,1),size_y=44); area('lensbox',(-6,-50,30),(30,-4,5),12,5000,(1,1,1),size_y=12); area('kick',(34,40,34),(5,0,12),18,9000,(.85,1,.98))
-if mob: camera((-4,-104,84),(2.2,5.5,8.2),84,focus=(5,-4,8),fstop=40)
+only(bpy.data.objects['strip'],[o for o in s.objects if o.type=='MESH' and not o.name.startswith(('front','mid'))])      # one window in the lens is enough
+if mob: camera((-4,-104,84),(2.2,5.5,8.2),84,focus=(5,-4,8),fstop=40,shift=(0,-.02))
 else: camera((0,-112,52),(0,0,10.6),42,focus=(10,-4,8),fstop=40,shift=(0,.03))
 render(out,W,H,SPP,view='Khronos PBR Neutral')

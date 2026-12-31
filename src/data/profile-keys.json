@@ -42,13 +42,13 @@
           "type": "int",
           "min": -15,
           "max": 15,
-          "meaning": "Black point. Lower deepens blacks (more contrast); higher lifts shadows (a flatter look)."
+          "meaning": "How dark black is. Lower makes shadows darker, with more contrast. Higher makes them lighter, for a flatter look."
         },
         {
           "fileKey": "gamma",
           "type": "enumRef",
           "enumRef": "gammaOptions",
-          "meaning": "The tone curve / dynamic-range mapping. See the gamma list below."
+          "meaning": "How bright or dark each tone in the picture is. See the gamma list below."
         },
         {
           "fileKey": "black_gamma_range",
@@ -58,14 +58,14 @@
             "Middle",
             "Narrow"
           ],
-          "meaning": "How much of the shadow region Black Gamma Level affects."
+          "meaning": "How much of the shadows Black Gamma Level changes."
         },
         {
           "fileKey": "black_gamma_level",
           "type": "int",
           "min": -7,
           "max": 7,
-          "meaning": "Lifts (+) or crushes (−) the shadows within the Black Gamma Range."
+          "meaning": "Makes the shadows inside the Black Gamma Range lighter (+) or darker (−)."
         },
         {
           "fileKey": "knee_mode",
@@ -74,14 +74,14 @@
             "Auto",
             "Manual"
           ],
-          "meaning": "How highlight compression is decided. Auto meters the scene; Manual sets the curve by hand."
+          "meaning": "How bright areas are held back. Auto reacts to the scene. Manual uses the point and slope you set."
         },
         {
           "fileKey": "knee_auto_max_point",
           "type": "percent",
           "min": 90,
-          "max": 109,
-          "meaning": "Highest signal level the auto-knee will target.",
+          "max": 100,
+          "meaning": "The brightest signal level Auto knee aims for.",
           "onlyWhen": "knee_mode = Auto"
         },
         {
@@ -92,15 +92,15 @@
             "Mid",
             "High"
           ],
-          "meaning": "How aggressively the auto-knee tracks bright scene content.",
+          "meaning": "How strongly Auto knee reacts to bright parts of the scene.",
           "onlyWhen": "knee_mode = Auto"
         },
         {
           "fileKey": "knee_manual_point",
           "type": "percent",
           "min": 75,
-          "max": 109,
-          "meaning": "Signal level where highlight compression begins.",
+          "max": 105,
+          "meaning": "The signal level where bright areas start to be held back.",
           "onlyWhen": "knee_mode = Manual"
         },
         {
@@ -108,7 +108,7 @@
           "type": "int",
           "min": -5,
           "max": 5,
-          "meaning": "Steepness of the compression curve above the knee point.",
+          "meaning": "How steep the curve is above the knee point.",
           "onlyWhen": "knee_mode = Manual"
         }
       ]
@@ -120,63 +120,63 @@
           "fileKey": "color_mode",
           "type": "enumRef",
           "enumRef": "colorModeOptions",
-          "meaning": "Color space / matrix. See the color-mode list below."
+          "meaning": "The set of colors the profile starts from. See the color mode list below."
         },
         {
           "fileKey": "saturation",
           "type": "int",
           "min": -32,
           "max": 32,
-          "meaning": "Overall color intensity across every hue."
+          "meaning": "How strong all colors are."
         },
         {
           "fileKey": "color_phase",
           "type": "int",
           "min": -7,
           "max": 7,
-          "meaning": "Rotates the hue wheel. Negative → magenta/red; positive → green."
+          "meaning": "Shifts all colors. Negative goes toward magenta and red, positive toward green."
         },
         {
           "fileKey": "color_depth_red",
           "type": "int",
           "min": -7,
           "max": 7,
-          "meaning": "Density of red - deepens (+) or lightens (−) reds without shifting hue."
+          "meaning": "How deep red is. Higher is darker and richer, lower is lighter."
         },
         {
           "fileKey": "color_depth_green",
           "type": "int",
           "min": -7,
           "max": 7,
-          "meaning": "Density of green - foliage and the green component of skin tones."
+          "meaning": "How deep green is. Higher is darker and richer, lower is lighter."
         },
         {
           "fileKey": "color_depth_blue",
           "type": "int",
           "min": -7,
           "max": 7,
-          "meaning": "Density of blue - sky, water, and the cool side of shadows."
+          "meaning": "How deep blue is. Higher is darker and richer, lower is lighter."
         },
         {
           "fileKey": "color_depth_cyan",
           "type": "int",
           "min": -7,
           "max": 7,
-          "meaning": "Density of cyan - water, sky, and the cool complement of skin."
+          "meaning": "How deep cyan is. Higher is darker and richer, lower is lighter."
         },
         {
           "fileKey": "color_depth_magenta",
           "type": "int",
           "min": -7,
           "max": 7,
-          "meaning": "Density of magenta - the red-blue blend in skin, florals, sunsets."
+          "meaning": "How deep magenta is. Higher is darker and richer, lower is lighter."
         },
         {
           "fileKey": "color_depth_yellow",
           "type": "int",
           "min": -7,
           "max": 7,
-          "meaning": "Density of yellow - foliage saturation, golden light, warm skin."
+          "meaning": "How deep yellow is. Higher is darker and richer, lower is lighter."
         }
       ]
     },
@@ -188,7 +188,7 @@
           "type": "int",
           "min": -7,
           "max": 7,
-          "meaning": "Overall in-camera sharpening. −7 softens; +7 boosts edge contrast."
+          "meaning": "Sharpening in the camera. −7 is the softest, +7 the sharpest."
         },
         {
           "fileKey": "detail_adjust_mode",
@@ -197,22 +197,22 @@
             "Auto",
             "Manual"
           ],
-          "meaning": "Use the camera's default detail tuning (Auto) or the five manual values below."
+          "meaning": "Auto uses the camera's own detail settings. Manual uses the five values below."
         },
         {
           "fileKey": "detail_adjust_vh_balance",
           "type": "int",
           "min": -2,
           "max": 2,
-          "meaning": "Vertical vs. horizontal sharpening emphasis.",
+          "meaning": "The balance between sharpening vertical and horizontal edges.",
           "onlyWhen": "detail_adjust_mode = Manual"
         },
         {
           "fileKey": "detail_adjust_bw_balance",
           "type": "int",
-          "min": 0,
-          "max": 4,
-          "meaning": "Sharpening emphasis on dark edges vs. bright edges.",
+          "min": 1,
+          "max": 5,
+          "meaning": "The balance between sharpening the dark and the bright side of edges. The camera calls these Type1 to Type5.",
           "onlyWhen": "detail_adjust_mode = Manual"
         },
         {
@@ -220,7 +220,7 @@
           "type": "int",
           "min": 0,
           "max": 7,
-          "meaning": "Cap on how much sharpening any single edge can get.",
+          "meaning": "The most sharpening any one edge can get.",
           "onlyWhen": "detail_adjust_mode = Manual"
         },
         {
@@ -228,7 +228,7 @@
           "type": "int",
           "min": 0,
           "max": 7,
-          "meaning": "Suppresses low-amplitude sharpening - keeps flat areas clean.",
+          "meaning": "Leaves fine, low-contrast detail unsharpened, so flat areas stay clean.",
           "onlyWhen": "detail_adjust_mode = Manual"
         },
         {
@@ -236,7 +236,7 @@
           "type": "int",
           "min": 0,
           "max": 4,
-          "meaning": "How much sharpening is applied within bright highlights.",
+          "meaning": "How much bright areas are sharpened.",
           "onlyWhen": "detail_adjust_mode = Manual"
         }
       ]
@@ -245,37 +245,37 @@
   "metadataKeys": [
     {
       "key": "name",
-      "meaning": "Profile name. The only key Lutaro needs - if omitted, the filename (without .profile) is used.",
-      "values": "any text; required in practice"
+      "meaning": "The name of the profile. Without it, Lutaro uses the filename (without .profile).",
+      "values": "any text"
     },
     {
       "key": "profile_kind",
-      "meaning": "What kind of profile the file holds. Omit it for a Picture Profile - that is the default.",
+      "meaning": "What kind of profile the file holds. Without it, the file is a Picture Profile.",
       "values": "picture_profile (default) or creative_look"
     },
     {
       "key": "author",
-      "meaning": "Who created the look. Optional; shown in the library.",
+      "meaning": "Who made the look. Shown in the library.",
       "values": "any text"
     },
     {
       "key": "notes",
-      "meaning": "Free-text notes. Optional. Use this for anything the source states that has no key of its own.",
+      "meaning": "Your own notes. Put anything here that has no key of its own.",
       "values": "any text"
     },
     {
       "key": "tags",
-      "meaning": "Comma-separated tags used to organize the library.",
+      "meaning": "Tags for the library, with commas between them.",
       "values": "e.g. tags=cinematic, warm, indoor"
     },
     {
       "key": "favorite",
-      "meaning": "Marks the profile as a favourite. Optional.",
+      "meaning": "Marks the profile as a favorite.",
       "values": "true or false"
     },
     {
       "key": "preview_image",
-      "meaning": "A sample image shown with the profile. A filename kept next to the .profile file is simplest; an absolute path or ~/… also works.",
+      "meaning": "A photo shown with the profile. The easiest is a file name, with the photo next to the .profile file. A full path or ~/… also works.",
       "values": "e.g. preview_image=My-Look.jpg"
     }
   ],
@@ -301,63 +301,63 @@
           "fileKey": "base_style",
           "type": "enumRef",
           "enumRef": "baseStyleOptions",
-          "meaning": "The built-in Creative Look preset the recipe is based on. See the base style list below."
+          "meaning": "The camera's own Creative Look that this one starts from. See the base style list below."
         },
         {
           "fileKey": "cl_contrast",
           "type": "int",
           "min": -9,
           "max": 9,
-          "meaning": "Contrast adjustment on top of the base style."
+          "meaning": "Contrast, added to the base style."
         },
         {
           "fileKey": "cl_highlights",
           "type": "int",
           "min": -9,
           "max": 9,
-          "meaning": "Highlights adjustment on top of the base style."
+          "meaning": "Bright areas: higher is brighter."
         },
         {
           "fileKey": "cl_shadows",
           "type": "int",
           "min": -9,
           "max": 9,
-          "meaning": "Shadows adjustment on top of the base style."
+          "meaning": "Dark areas: higher is brighter."
         },
         {
           "fileKey": "cl_fade",
           "type": "int",
           "min": 0,
           "max": 9,
-          "meaning": "Fade (black-lift) adjustment on top of the base style."
+          "meaning": "Fade: higher makes blacks lighter, for a washed-out look."
         },
         {
           "fileKey": "cl_saturation",
           "type": "int",
           "min": -9,
           "max": 9,
-          "meaning": "Saturation adjustment on top of the base style."
+          "meaning": "How strong the colors are."
         },
         {
           "fileKey": "cl_sharpness",
           "type": "int",
           "min": 0,
           "max": 9,
-          "meaning": "Sharpness adjustment on top of the base style. Camera default is 4."
+          "meaning": "Sharpness. The camera starts at 4."
         },
         {
           "fileKey": "cl_sharpness_range",
           "type": "int",
           "min": 1,
           "max": 5,
-          "meaning": "Sharpness Range adjustment on top of the base style. Camera default is 3."
+          "meaning": "Sharpness Range, for photos only. The camera starts at 3."
         },
         {
           "fileKey": "cl_clarity",
           "type": "int",
           "min": 0,
           "max": 9,
-          "meaning": "Clarity adjustment on top of the base style. Camera default is 1."
+          "meaning": "Clarity: higher looks crisper. The camera starts at 1."
         }
       ]
     }

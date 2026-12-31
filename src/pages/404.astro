@@ -1,0 +1,59 @@
+---
+import Reading from '../layouts/Reading.astro';
+import Pic from '../components/Pic.astro';
+import HelpSearch from '../components/help/HelpSearch.astro';
+import { base } from '../lib/site.mjs';
+import tray from '../assets/home/tray.webp';
+
+/** The server shows this page at any address it doesn't know, so every link starts at the root. */
+const ways = [
+  { href: `${base}/`, name: 'Home page', text: 'What Lutaro does, with pictures.' },
+  { href: `${base}/help/`, name: 'All help topics', text: 'Connecting, fixing problems and using your looks.' },
+  { href: `${base}/support/`, name: 'Support', text: 'Write to the person who makes the app.' },
+];
+---
+<Reading
+  title="Page not found - Lutaro"
+  description="There is no page at this address. Search the Lutaro help, or start from the home page."
+  tone="lime"
+  class="lost"
+  full
+>
+  <Fragment slot="title">
+    <Pic src={tray} quality={66} eager widths={[560, 840, 1100, 1500, 2100]} sizes="(max-width: 700px) 16.5rem, clamp(43rem, 100vw - 40rem, 72rem)" class="lost-tray" alt="" />
+    <h1>This slot is empty</h1>
+    <p>There is no page at this address. It may have moved, or a letter in the address is wrong.</p>
+  </Fragment>
+
+  <HelpSearch hub />
+
+  <ul class="lost-ways help-browse">
+    {ways.map((way) => <li><a href={way.href}>{way.name}</a><span>{way.text}</span></li>)}
+  </ul>
+</Reading>
+
+<style is:global>
+  .lost { --column: 80rem; --patient: min(40vw, 36rem); }
+  .lost .band { position: relative; z-index: 2; overflow: clip; padding: clamp(6.75rem, 10vw, 9.5rem) 0 calc(var(--slope) + 11rem); }
+  .lost .band .wrap { position: relative; }
+  .lost h1 { max-width: 5em; font-size: clamp(2.375rem, 5vw, 4rem); }
+  .lost .band p { max-width: min(22rem, 38vw); font-size: 1.1875rem; line-height: 1.45; }
+  .lost .prose { padding-top: 0; }
+  /* The tray lies below the header and runs out of the band on the right and at the bottom. */
+  .lost-tray { position: absolute; left: 51%; top: calc(5.5rem - clamp(6.75rem, 10vw, 9.5rem)); width: clamp(43rem, 100vw - 50%, 72rem); }
+  .lost-tray img { width: 100%; max-width: none; }
+
+  .prose .lost-ways { max-width: 43rem; margin: 0; padding: 0; list-style: none; border-top: 2px solid var(--text); }
+  .prose .lost-ways li { position: relative; display: grid; grid-template-columns: 13rem 1fr; gap: .1rem 1rem; align-items: baseline; margin: 0; padding: .85rem 0; border-bottom: 1px solid var(--border); line-height: 1.35; }
+  .prose .lost-ways a { color: var(--text); font-size: 1.1875rem; font-weight: 650; letter-spacing: -.015em; text-decoration: none; }
+  .prose .lost-ways a::after { content: ""; position: absolute; inset: 0; }
+  .prose .lost-ways li:hover a { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .2em; }
+  .lost-ways span { color: var(--text-secondary); }
+
+  @media (max-width: 700px) {
+    .lost .band { padding: 7.5rem 0 calc(var(--slope) + 9.75rem); }
+    .lost .band p { max-width: 22rem; margin-top: 8rem; }
+    .lost-tray { left: max(42vw, 9.75rem); top: -2.75rem; width: 16.5rem; }
+    .prose .lost-ways li { grid-template-columns: 1fr; }
+  }
+</style>

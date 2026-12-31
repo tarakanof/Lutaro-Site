@@ -15,8 +15,7 @@ mob=view=='mobile'
 T=empty('toaster',(4.6,-8,0) if mob else (9.5,0,0),(0,0,math.radians(-13)))
 bpy.context.view_layer.update()
 toaster(T,flight.lever(at),(0,1,2,3) if at>.86 else (2,3))
-blk=mat('cordblk',(.014,.012,.012,1),rough=.42,rvar=.1)
-tube('cord',[(20.5,4.2,2.2),(25,5.4,1.0),(29,3,.32),(30,-6,.32),(36,-12,.32),(48,-9,.32),(70,-16,.32)],.3,blk)
+blk=bpy.data.materials['blk']
 # ---- slides in the camera; flight.py says where they are, here and below
 E={}; pose=flight.poses(FV,at); bare=layer in ('base','lever')
 def fly(k,**film):                                          # flat, or the page could not move them as flat pictures

@@ -266,7 +266,7 @@ test('a tested camera states its extra capabilities as short phrases', () => {
   entry.claims.bluetooth = { value: 'supported', provenance: 'reviewedHardwareReport' };
   entry.claims.liveView = { value: 'unsupported', provenance: 'sonyDocumentation' };
   const [camera] = catalogView(wrap(entry)).cameras;
-  assert.deepEqual(camera.extras, ['Creative Look: full', 'Bluetooth setup works']);
+  assert.deepEqual(camera.extras, ['Creative Looks (full)', 'Bluetooth setup']);
 
   // Nothing claimed means nothing said - never an empty or hedged phrase.
   const [bare] = catalogView(wrap(reviewedEntry())).cameras;

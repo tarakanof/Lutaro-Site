@@ -142,8 +142,7 @@ def tube(name,pts,r,m,parent=None,res=12):
     return curve_to_mesh(name,cu,m,parent,ang=60)
 def text(name,body,size,m,parent=None,loc=(0,0,0),rot=(0,0,0),depth=.03,font='/System/Library/Fonts/Helvetica.ttc'):
     cu=bpy.data.curves.new(name,'FONT'); cu.body=body; cu.size=size; cu.align_x='CENTER'; cu.align_y='CENTER'; cu.extrude=depth
-    try: cu.font=bpy.data.fonts.load(font,check_existing=True)
-    except Exception: pass
+    cu.font=bpy.data.fonts.load(font,check_existing=True)      # stops here when a font is missing, instead of printing another one
     return curve_to_mesh(name,cu,m,parent,loc,rot)
 def glyph(name,size,depth,bevel,m,parent=None,loc=(0,0,0),rot=(0,0,0)):
     """The Lutaro alpha from the SVG. `size` is the width the full 1024 icon canvas maps to; origin is the icon centre."""
@@ -174,8 +173,9 @@ def capsule_bar(name,size,m,parent=None,loc=(0,0,0),rot=(0,0,0),depth=None):
     w=.58*size; h=.04*size
     return plate(name,[rrect(w,h,h/2-1e-4,16)],depth or h,h*.3,m,parent,4,loc,rot)
 _cache={}
-def film_mat(k,glow=0.,trans=0.,project=False,gain=1.0,gloss=.18):
-    key=(k,glow,trans,project,gain)
+def film_mat(k,glow=0.,trans=0.,project=False,gain=1.0,gloss=.18,body=1.):
+    """body: how much room light the film gives back, for scenes where it would wash the picture out"""
+    key=(k,glow,trans,project,gain,body)
     if key in _cache: return _cache[key]
     m=bpy.data.materials.new('film-'+k); m.use_nodes=True; n=m.node_tree.nodes; l=m.node_tree.links; n.clear()
     out=n.new('ShaderNodeOutputMaterial'); t=n.new('ShaderNodeTexImage'); t.image=img(f'film-{k}.jpg')
@@ -183,6 +183,9 @@ def film_mat(k,glow=0.,trans=0.,project=False,gain=1.0,gloss=.18):
     d=n.new('ShaderNodeBsdfDiffuse'); tr=n.new('ShaderNodeBsdfTranslucent'); em=n.new('ShaderNodeEmission'); em.inputs[1].default_value=glow
     g=n.new('ShaderNodeBsdfGlossy'); g.inputs['Roughness'].default_value=gloss; g.inputs['Color'].default_value=(1,1,1,1); fr=n.new('ShaderNodeFresnel'); fr.inputs[0].default_value=1.45
     for x in (d,tr,em): l.new(t.outputs[0],x.inputs[0])
+    if body<1:
+        dim=n.new('ShaderNodeVectorMath'); dim.operation='SCALE'; dim.inputs[3].default_value=body; l.new(t.outputs[0],dim.inputs[0])
+        for x in (d,tr): l.new(dim.outputs[0],x.inputs[0])
     a=n.new('ShaderNodeMixShader'); a.inputs[0].default_value=trans; l.new(d.outputs[0],a.inputs[1]); l.new(tr.outputs[0],a.inputs[2])
     ad=n.new('ShaderNodeAddShader'); l.new(a.outputs[0],ad.inputs[0]); l.new(em.outputs[0],ad.inputs[1])
     mg=n.new('ShaderNodeMixShader'); l.new(fr.outputs[0],mg.inputs[0]); l.new(ad.outputs[0],mg.inputs[1]); l.new(g.outputs[0],mg.inputs[2]); last=mg

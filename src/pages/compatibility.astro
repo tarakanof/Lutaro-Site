@@ -1,6 +1,10 @@
 ---
-import Base from '../layouts/Base.astro';
+import Reading from '../layouts/Reading.astro';
+import Pic from '../components/Pic.astro';
 import { catalogView, sonyOnlyModels } from '../lib/camera-catalog.mjs';
+import { byFamily, names } from '../lib/camera-find.mjs';
+import { SUPPORT_EMAIL } from '../lib/site.mjs';
+import family from '../assets/help/cameras.webp';
 import artifact from '../data/camera-support-catalog.json';
 import sony from '../data/sony-ptp3-models.json';
 
@@ -8,199 +12,249 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 // Throws on an unknown schema or a missing display field, which fails the build.
 const view = catalogView(artifact);
 // Sony's published list, minus anything the reviewed catalog already covers.
-const listed = [...view.documented, ...sonyOnlyModels(sony, view)].sort((a, b) =>
-  a.marketingName.localeCompare(b.marketingName, 'en'),
-);
+const listed = [...view.documented, ...sonyOnlyModels(sony, view)].sort(byFamily);
 
 // The glyph never carries the meaning alone - every cell also holds a word for
 // screen readers.
 const GLYPH = { yes: '✓', no: '✕', unstated: '–' };
 const WORD = { yes: 'Yes', no: 'No', unstated: 'Not known' };
 const routes = (camera) => camera.platforms[0].label.split(' or ');
+// One shape for every row, the tested cameras first.
+const rows = [
+  ...view.cameras.map((camera) => ({
+    ...camera, tested: true, profiles: camera.pictureProfile.label,
+    marks: ['USB', 'Wi-Fi'].map((route) => (routes(camera).includes(route) ? 'yes' : 'no')),
+  })),
+  ...listed.map((camera) => ({
+    ...camera, tested: false, profiles: camera.pictureProfile || 'Not known',
+    marks: ['USB cable', 'Wi-Fi'].map((carrier) => camera.carrierMarks[carrier]),
+  })),
+];
 ---
-<Base
+<Reading
   title="Lutaro - Sony camera compatibility"
-  description="Which Sony cameras work with Lutaro, over USB or Wi-Fi, and at what Picture Profile level. Lutaro is an independent app and is not affiliated with Sony."
+  description="Which Sony cameras work with Lutaro over Wi-Fi, and over USB on iPhone and iPad, and how much of a Picture Profile the app can change on each. Lutaro is an independent app, not affiliated with Sony."
   tone="lime"
+  class="cameras-page"
+  ghost="film"
 >
+  <Pic slot="object" class="object" src={family} quality={60} widths={[340, 510, 680, 960, 1300]} sizes="(max-width: 700px) 21rem, (max-width: 1239px) 33vw, 28.5rem" eager alt="" />
   <Fragment slot="title">
     <h1>Which Sony cameras work</h1>
   </Fragment>
 
-  <p>
-    Lutaro talks to a camera the same way Sony's own software does. Sony
-    publishes which of its bodies speak that protocol and over which connection
-    - that is the list below.
-  </p>
-  <p>
-    <strong>Tested</strong> means someone has run Lutaro on that camera. The
-    rest is Sony's word, not ours: very likely to work, not promised.
-  </p>
+  <h2 id="words">What the words mean</h2>
+  <dl class="words">
+    <dt>Full</dt>
+    <dd>Lutaro reads and writes every setting in a Picture Profile slot.</dd>
+    <dt>Selector only</dt>
+    <dd>Lutaro can choose the slot the camera uses, but can’t read or change what is inside.</dd>
+    <dt>Unavailable</dt>
+    <dd>The camera gives no control over Picture Profiles.</dd>
+    <dt>Not known</dt>
+    <dd>We don’t know yet whether this works on that camera.</dd>
+    <dt class="apart">Tested</dt>
+    <dd class="apart">We’ve used Lutaro with that camera. For the others, the table shows what Sony’s documents say.</dd>
+  </dl>
 
-  <div class="scroller" role="region" tabindex="0" aria-label="Sony camera compatibility">
-    <table class="listed">
-      <thead>
-        <tr>
-          <th scope="col">Camera</th>
-          <th scope="col">USB</th>
-          <th scope="col">Wi&#8209;Fi</th>
-          <th scope="col">Picture&nbsp;Profiles</th>
-          <th scope="col">Tested</th>
+  <form class="find" role="search" aria-label="Cameras" onsubmit="return false">
+    <label for="camera">Find your camera</label>
+    <div class="field">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3.5a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm5 12 5.5 5.5" /></svg>
+      <input id="camera" type="search" placeholder="α6700, a7 IV or ILCE-7M4" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" />
+    </div>
+    <p class="count" role="status">{rows.length} cameras</p>
+  </form>
+  <noscript><style is:inline>.cameras-page .find { display: none; }</style></noscript>
+
+  <table class="listed" role="table" aria-label="Sony cameras and what works with them">
+    <thead role="rowgroup">
+      <tr role="row">
+        <th role="columnheader" scope="col">Camera</th>
+        <th role="columnheader" scope="col">USB <span class="where">iPhone, iPad</span></th>
+        <th role="columnheader" scope="col">Wi&#8209;Fi</th>
+        <th role="columnheader" scope="col">Picture&nbsp;Profiles</th>
+        <th role="columnheader" scope="col">Tested</th>
+      </tr>
+    </thead>
+    <tbody role="rowgroup">
+      {rows.map((camera) => (
+        <tr role="row" class:list={{ tested: camera.tested }} data-names={names(camera)}>
+          <th role="rowheader" scope="row">
+            <span class="name">{camera.marketingName}</span>
+            {camera.marketingName !== camera.bodyCode && <span class="code">{camera.bodyCode}</span>}
+          </th>
+          {['USB', 'Wi-Fi'].map((route, i) => (
+            <td role="cell" data-label={route} class={`mark ${camera.marks[i]}`}>
+              <span class="glyph" aria-hidden="true">{GLYPH[camera.marks[i]]}</span>
+              <span class="word">{WORD[camera.marks[i]]}</span>
+            </td>
+          ))}
+          <td role="cell" data-label="Picture Profiles" class="pp">{camera.profiles}</td>
+          <td role="cell" data-label="Tested" class={`mark ${camera.tested ? 'yes' : 'unstated'}`}>
+            <span class="glyph" aria-hidden="true">{camera.tested ? GLYPH.yes : GLYPH.unstated}</span>
+            <span class="word">{camera.tested ? 'Yes' : 'No'}</span>
+          </td>
         </tr>
-      </thead>
-      <tbody>
-        {view.cameras.map((camera) => (
-          <tr class="tested">
-            <th scope="row">
-              <span class="name">{camera.marketingName}</span>
-              <span class="code">{camera.bodyCode}</span>
-            </th>
-            {['USB', 'Wi-Fi'].map((route) => (
-              <td class={`mark ${routes(camera).includes(route) ? 'yes' : 'no'}`}>
-                <span aria-hidden="true">{routes(camera).includes(route) ? GLYPH.yes : GLYPH.no}</span>
-                <span class="sr-only">{routes(camera).includes(route) ? 'Yes' : 'No'}</span>
-              </td>
-            ))}
-            <td class="pp">{camera.pictureProfile.label}</td>
-            <td class="mark yes">
-              <span aria-hidden="true">{GLYPH.yes}</span>
-              <span class="sr-only">Tested with Lutaro</span>
-            </td>
-          </tr>
-        ))}
-        {listed.map((camera) => (
-          <tr>
-            <th scope="row">
-              <span class="name">{camera.marketingName}</span>
-              {camera.marketingName !== camera.bodyCode && (
-                <span class="code">{camera.bodyCode}</span>
-              )}
-            </th>
-            {['USB cable', 'Wi-Fi'].map((carrier) => (
-              <td class={`mark ${camera.carrierMarks[carrier]}`}>
-                <span aria-hidden="true">{GLYPH[camera.carrierMarks[carrier]]}</span>
-                <span class="sr-only">{WORD[camera.carrierMarks[carrier]]}</span>
-              </td>
-            ))}
-            <td class="pp">{camera.pictureProfile || 'Not known'}</td>
-            <td class="mark unstated">
-              <span aria-hidden="true">{GLYPH.unstated}</span>
-              <span class="sr-only">Not tested</span>
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+      ))}
+    </tbody>
+  </table>
+  <div class="none" hidden>
+    <p>
+      There’s no camera with that name in the list. Look for the name on its underside, or
+      <a href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('My camera is not in the list')}`}>write to us</a> and
+      say which one you have.
+    </p>
   </div>
 
   {view.cameras.some((camera) => camera.extras.length > 0) && (
     <p class="extras">
       {view.cameras
         .filter((camera) => camera.extras.length > 0)
-        .map((camera) => `${camera.marketingName} - ${camera.extras.join(', ')}.`)
+        .map((camera) => `Also on the ${camera.marketingName}: ${camera.extras.join(', ')}.`)
         .join(' ')}
     </p>
   )}
 
-  <h2>What the columns mean</h2>
-  <dl class="glossary">
-    <dt>USB and Wi-Fi</dt>
-    <dd>How you can connect. Both work on iPhone, iPad, and Mac.</dd>
-    <dt>Picture Profiles: full</dt>
-    <dd>Lutaro reads and writes every setting in a PP slot. The normal case.</dd>
-    <dt>Picture Profiles: selector only</dt>
-    <dd>
-      Lutaro can switch which PP slot the camera uses, but cannot read or change
-      what is inside one - so profiles from your library cannot be applied.
-    </dd>
-    <dt>Not known</dt>
-    <dd>Nobody has checked yet. It does not mean no.</dd>
-  </dl>
-
-  <h2>Bluetooth</h2>
-  <p>
-    Bluetooth is not a connection on its own. Lutaro uses it to start the
-    camera's Wi-Fi hotspot and to wake the camera, then does the real work over
-    Wi-Fi. Useful when there is no network to share.
-    <a href={`${base}/setup/#bluetooth`}>How to set it up</a>.
-  </p>
-
-  <h2>Camera not listed?</h2>
-  <p>
-    Sony's list covers 2020 and later bodies only. If yours is missing, connect
-    it by USB and run <em>Settings → Diagnostics → Camera compatibility</em> in
-    the app, then <a href={`${base}/support/`}>send us the result</a>. That is how a
-    camera gets tested.
-  </p>
-  <p>
-    If it is listed but will not connect, check the
-    <a href={`${base}/setup/`}>setup guide</a> first - most of the time it is a
-    camera setting.
-  </p>
+  <div class="more">
+    <section>
+      <h2>Where the list comes from</h2>
+      <p>
+        Sony publishes which cameras its own software can control, and whether by
+        cable or Wi-Fi. Lutaro talks to a camera in the same way, so the table uses
+        that list.
+      </p>
+      <p>
+        If your camera is listed but won’t connect, check the
+        <a href={`${base}/setup/`}>setup guide</a> first.
+      </p>
+    </section>
+    <section>
+      <h2>USB, Wi-Fi and Bluetooth</h2>
+      <p>USB is for iPhone and iPad. Wi-Fi works on iPhone, iPad and Mac.</p>
+      <p>
+        Bluetooth isn’t a connection on its own. Lutaro uses it to start the
+        camera’s Wi-Fi hotspot and to wake the camera, then connects over
+        Wi-Fi. This helps when there’s no network to share.
+        <a href={`${base}/setup/#bluetooth`}>How to set it up</a>.
+      </p>
+    </section>
+    <section>
+      <h2>Camera not listed?</h2>
+      <p>
+        Sony’s list only covers cameras from 2020 and later. If yours is missing, connect
+        it to an iPhone or iPad by USB. In the app, open <strong>Settings ▸ Diagnostics</strong> and tap
+        <strong>Check Camera Compatibility</strong>, then <a href={`${base}/support/`}>send us the result</a>. That shows us what your camera can do.
+      </p>
+    </section>
+  </div>
   <p class="meta">
-    Camera list from Sony's Camera Remote Command documentation
-    ({sony.package}). Sony says which bodies speak the protocol; only the
-    Tested rows have been run with Lutaro. Lutaro is not affiliated with Sony.
+    Camera list from Sony’s Camera Remote Command documentation
+    ({sony.package}). Lutaro is not affiliated with Sony.
   </p>
 
-  <style>
-    .sr-only {
-      position: absolute;
-      width: 1px; height: 1px;
-      padding: 0; margin: -1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-    /* The table scrolls inside its own box so the PAGE never scrolls sideways;
-       the region is focusable so it stays reachable by keyboard. */
-    .scroller {
-      overflow-x: auto;
-      margin: 1.6rem 0 0;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-    }
-    .scroller:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
-    .listed { margin: 0; border-collapse: collapse; width: 100%; font-size: 0.9em; }
-    .listed th, .listed td {
-      border: 0;
-      border-bottom: 1px solid var(--border);
-      padding: 0.5rem 0.7rem;
-      /* Contains the absolutely-positioned .sr-only spans. Without this their
-         containing block is the page, so a cell scrolled out of the table's
-         overflow box drags the PAGE's scroll width out with it. */
-      position: relative;
-    }
-    .listed tbody tr:last-child th,
-    .listed tbody tr:last-child td { border-bottom: 0; }
-    .listed thead th {
-      background: var(--surface);
-      font-size: 0.84em;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--text-secondary);
-      white-space: nowrap;
-    }
-    .listed tbody th { font-weight: 600; text-align: left; white-space: nowrap; }
-    .listed .name { display: block; }
-    .listed .code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.8em;
-      font-weight: 400;
-      color: var(--text-secondary);
-    }
-    .listed .mark { text-align: center; font-weight: 600; width: 1%; white-space: nowrap; }
-    .listed .mark.yes { color: #1a7f37; }
-    .listed .mark.no { color: #b3261e; }
-    .listed .mark.unstated { color: var(--text-tertiary); }
-    .listed .pp { color: var(--text-secondary); white-space: nowrap; }
-    .listed tr.tested { background: var(--surface); }
-    @media (prefers-color-scheme: dark) {
-      .listed .mark.yes { color: #56d364; }
-      .listed .mark.no { color: #ff7b72; }
-    }
-    .extras { font-size: 0.92em; color: var(--text-secondary); margin-top: 0.9rem; }
-    .glossary dt { font-weight: 600; margin-top: 0.9rem; }
-    .glossary dd { margin: 0.2rem 0 0; color: var(--text-secondary); }
-  </style>
-</Base>
+  <script>
+    import { found } from '../lib/camera-find.mjs';
+    const input = document.querySelector<HTMLInputElement>('#camera')!;
+    const count = document.querySelector<HTMLElement>('.find .count')!;
+    const none = document.querySelector<HTMLElement>('.none')!;
+    const table = document.querySelector<HTMLElement>('.listed')!;
+    const rows = [...table.querySelectorAll<HTMLElement>('[data-names]')];
+    let saying = 0;
+    const filter = () => {
+      let left = 0;
+      for (const row of rows) {
+        row.hidden = !found(row.dataset.names!, input.value);
+        if (!row.hidden) left += 1;
+      }
+      table.hidden = left === 0;
+      none.hidden = left > 0;
+      // the number changes when the typing stops, so a screen reader says it once
+      clearTimeout(saying);
+      saying = window.setTimeout(() => { count.textContent = left === 0 ? 'No camera found' : `${left} ${left === 1 ? 'camera' : 'cameras'}`; }, 250);
+    };
+    input.addEventListener('input', filter);
+    if (input.value) filter(); // the browser may fill the field again on the way back
+  </script>
+</Reading>
+
+<style is:global>
+  .cameras-page { --column: 54rem; --out: 0rem; }
+  .cameras-page .band { padding-bottom: calc(var(--slope) + clamp(3rem, 6vw, 6.5rem)); }
+  .cameras-page .band h1 { max-width: 6.6em; font-size: clamp(2.375rem, 5vw, 4rem); }
+  .cameras-page .band .ghost { width: 150rem; left: -8rem; top: 38%; transform: rotate(-7deg); }
+  .cameras-page .stands .object { left: auto; right: calc(max(0rem, min(var(--beside), 6rem)) * -1); bottom: -3.75rem; width: clamp(19rem, 33vw, 28.5rem); }
+
+  .words { display: grid; grid-template-columns: max-content 1fr; gap: .5rem 1.75rem; margin: 0 0 2.5rem; line-height: 1.45; }
+  .words dt { font-weight: 650; }
+  .words dd { margin: 0; color: var(--text-secondary); }
+  .words .apart { margin-top: .6rem; }
+
+  .find { display: grid; grid-template-columns: 1fr auto; column-gap: 1.25rem; align-items: center; }
+  .find label { grid-column: 1 / -1; margin-bottom: .4rem; font-size: 1.1875rem; font-weight: 700; letter-spacing: -.015em; }
+  .find .field { position: relative; }
+  .find svg { position: absolute; left: 1rem; top: 50%; width: 1.4rem; translate: 0 -50%; fill: none; stroke: var(--text); stroke-width: 2.6; stroke-linecap: round; pointer-events: none; }
+  .find input { appearance: none; display: block; width: 100%; height: 3.5rem; margin: 0; padding: 0 1rem 0 3.1rem; font: inherit; font-size: 1.1875rem; font-weight: 500; color: var(--text); background: var(--bg); border: 2px solid var(--text); border-radius: .75rem; }
+  .find input::placeholder { color: var(--text-tertiary); opacity: 1; }
+  .find input:focus-visible { outline: 3px solid var(--link); outline-offset: 1px; border-radius: .75rem; }
+  .prose .find .count { min-width: 7.5em; margin: 0; color: var(--text-secondary); text-align: right; font-variant-numeric: tabular-nums; }
+  .none { padding: 1.25rem 0; }
+
+  .page .listed { margin: 1.25rem 0 0; font-size: 1rem; }
+  .listed :is(th, td) { vertical-align: middle; }
+  .listed thead th { position: sticky; z-index: 1; top: 0; padding: .8rem 1rem .6rem 0; background: var(--bg); font-size: .9375rem; line-height: 1.25; }
+  .listed .where { display: block; font-size: .8125rem; font-weight: 500; }
+  .page .listed tbody th { width: 34%; border-bottom: 1px solid var(--border); color: var(--text); }
+  .listed .name { display: inline-block; min-width: 6.2rem; font-size: 1.0625rem; }
+  .listed .code { font: 400 .8125rem ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text-tertiary); }
+  .listed .glyph { display: inline-block; width: 1.3em; font-weight: 700; }
+  .listed .yes .glyph { color: #1a7f37; }
+  .listed .no .glyph { color: #b3261e; }
+  .listed .unstated, .listed .no { color: var(--text-tertiary); }
+  .page .listed .tested > * { background: var(--surface); }
+  .page .listed .tested th { padding-left: .75rem; border-radius: .5rem 0 0 .5rem; }
+  .page .listed .tested td:last-child { border-radius: 0 .5rem .5rem 0; }
+  @media (prefers-color-scheme: dark) {
+    .listed .yes .glyph { color: #56d364; }
+    .listed .no .glyph { color: #ff7b72; }
+  }
+  .extras { font-size: 1rem; color: var(--text-secondary); }
+  .cameras-page .more { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 2.75rem; margin-top: 2.5rem; font-size: 1.0625rem; }
+  .cameras-page .more h2 { margin-top: 1.5rem; font-size: 1.375rem; }
+
+  @media (max-width: 1239px) {
+    .cameras-page .stands .object { right: -1rem; }
+    .cameras-page .stands h1 { max-width: calc(100% - 22rem); }
+  }
+  @media (max-width: 1000px) {
+    .cameras-page .more { display: block; font-size: 1.125rem; }
+    .cameras-page .more h2 { margin-top: 2.5rem; }
+  }
+  @media (max-width: 700px) {
+    .cameras-page .band { padding-bottom: calc(var(--slope) + .25rem); }
+    .cameras-page .band .wrap { display: flex; flex-direction: column-reverse; }
+    .cameras-page .band h1 { max-width: none; }
+    .cameras-page .stands .object { float: none; width: 21rem; max-width: calc(100% + 1rem); margin: 0 -1rem -1.5rem auto; }
+    .words { display: block; }
+    .words dt { margin-top: .8rem; }
+    .words .apart { margin-top: .8rem; }
+    .words dd.apart { margin-top: 0; }
+    .find { grid-template-columns: 1fr; }
+    .prose .find .count { margin-top: .5rem; text-align: left; font-size: 1rem; }
+    /* a camera is a small block: its name, then what works, each with its label */
+    .page .listed, .listed tbody { display: block; }
+    .listed thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .page .listed { margin-top: .75rem; border-top: 2px solid var(--text); }
+    .listed tbody tr:not([hidden]) { display: grid; grid-template-columns: 6.5rem 1fr; gap: .15rem 1rem; padding: .85rem 0; border-bottom: 1px solid var(--border); }
+    .page .listed tbody :is(th, td) { width: auto; padding: 0; border: 0; line-height: 1.4; }
+    .listed tbody th { display: flex; grid-column: 1 / -1; justify-content: space-between; align-items: baseline; }
+    .listed .name { font-size: 1.1875rem; font-weight: 700; }
+    .listed td::before { content: attr(data-label) ": "; color: var(--text-tertiary); }
+    .listed td { color: var(--text); }
+    .listed td:nth-of-type(3) { grid-area: 2 / 2; }
+    .listed td:nth-of-type(4) { grid-area: 3 / 2; }
+    .page .listed .tested { margin-inline: -.75rem; padding-inline: .75rem; background: var(--surface); }
+    .page .listed .tested > :is(th, td) { padding: 0; background: none; }
+    .listed .glyph { display: none; }
+  }
+</style>

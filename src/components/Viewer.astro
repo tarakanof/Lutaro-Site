@@ -1,0 +1,95 @@
+---
+/**
+ * A small home computer with a look on its screen. The picture shows it lit, and that is all there is without scripts. With them its
+ * keyboard is one button. The space bar brings the next look: the lamp goes out, the slide sinks into the slot, the next one comes up and
+ * the lamp strikes again. C, B and M bring Cape Gold, Blue Hour and Morning Fog, and every other key goes down and up. The first look comes
+ * up by itself, once the slot and most of the glass are in the window. The other looks are fetched when somebody reaches for the keyboard.
+ * viewer.json, written by blender/viewer_pack.py, says where every picture goes, in fractions of the frame. viewer-keys.json has the single
+ * keys, which only wide screens fetch.
+ */
+import type { ImageMetadata } from 'astro';
+import Pic from './Pic.astro';
+import data from '../assets/home/viewer.json';
+
+const art = import.meta.glob<{ default: ImageMetadata }>('../assets/home/viewer*.webp', { eager: true });
+const get = (name: string) => art[`../assets/home/${name}.webp`].default;
+const looks = [
+  { key: 'capegold', name: 'Cape Gold', says: 'Very warm, with gentle contrast, soft highlights and muted color.' },
+  { key: 'bluehour', name: 'Blue Hour', says: 'Muted color, with lifted shadows.' },
+  { key: 'morningfog', name: 'Morning Fog', says: 'Warm.' },
+];
+type View = typeof data.desktop;
+const pc = (n: number) => `${+(n * 100).toFixed(3)}%`;
+const inset = ([x, y, w, h]: number[]) => `${pc(y)} ${pc(1 - x - w)} ${pc(1 - y - h)} ${pc(x)}`;
+const vars = (view: View, p: string) => [
+  ...(['base', 'card', 'off', 'down', 'slide'] as const).map((part) => {
+    return `--${p}${part}:${inset(view[part])}`;
+  }),
+  `--${p}ratio:${view.ratio}`,
+  `--${p}lip:polygon(-10% -60%, 110% -60%, 110% ${view.lip[1]}%, -10% ${view.lip[0]}%)`,
+  `--${p}board:${view.board[1]}% ${100 - view.board[2]}% ${100 - view.board[3]}% ${view.board[0]}%`,
+].join(';');
+const names = ['base', 'card', 'off', 'down', 'slide', 'ratio', 'lip', 'board'];
+const pick = (p: string) => names.map((n) => `--${n}:var(--${p}${n})`).join(';');
+const rules = `.viewer{${pick('l-')}}@media (max-width: 700px){.viewer{${pick('p-')}}}`;
+const single = Object.keys(art).filter((path) => /viewer-keys-\d/.test(path)).sort().map((path) => art[path].default);
+// how wide the frame is on the page, see --frame below
+const wide = (n: number) => `(max-width: 1000px) ${Math.round(118 * n)}vw, min(${Math.round(90 * n)}vw, ${Math.round(1400 * n)}px)`;
+const tall = (n: number) => `(max-width: 400px) ${Math.round(100 * n)}vw, ${Math.round(400 * n)}px`;
+const steps = (src: ImageMetadata, by: number[]) => [...new Set(by.map((n) => Math.round(src.width * n)))];
+const part = (name: string, spot: 'base' | 'card' | 'off' | 'down' | 'slide', quality: number) => {
+  const [stem, ...rest] = name.split('-'), src = get(name), small = get([stem, 'm', ...rest].join('-'));
+  return { quality, src, widths: steps(src, [.35, .5, .7, 1]), sizes: wide(data.desktop[spot][2]), mobile: { src: small, widths: steps(small, [.66, .82, .95, 1]), sizes: tall(data.mobile[spot][2]) }, alt: '' };
+};
+---
+<div class="viewer" data-look="0" style={`${vars(data.desktop, 'l-')};${vars(data.mobile, 'p-')}`}>
+  <div class="art" role="img" aria-label="A small ivory home computer from around 1981, invented for this page. It has a full keyboard with brown keys and a long red space bar. The slide Cape Gold stands in a slot on top. On the lit screen is the look’s card: two parrots, marked Simulated, with the camera’s default look as a small picture in the corner. The card says: Very warm, with gentle contrast, soft highlights and muted color. The scales that follow, Warmth and Contrast first, compare it with the camera’s default.">
+    <Pic {...part('viewer', 'base', 72)} class="base" />
+    <div class="more"></div>
+    <template class="cards-held"><Pic {...part('viewer-bluehour', 'card', 72)} class="card c1" /><Pic {...part('viewer-morningfog', 'card', 72)} class="card c2" /></template>
+    <Pic {...part('viewer-off', 'off', 62)} class="off" />
+    <Pic {...part('viewer-down', 'down', 62)} class="down" />
+    <div class="keys" style={`inset:${inset(data.desktop.keys)}`}></div>
+    <template class="keys-held">{single.map((src) => <Pic src={src} widths={steps(src, [.35, .5, .7, 1])} sizes={wide(data.desktop.keys[2])} quality={62} alt="" />)}</template>
+    <div class="slot"><Pic {...part('viewer-slide-capegold', 'slide', 74)} class="s0" /></div>
+    <template class="slides-held"><Pic {...part('viewer-slide-bluehour', 'slide', 74)} class="s1" /><Pic {...part('viewer-slide-morningfog', 'slide', 74)} class="s2" /></template>
+  </div>
+  <button type="button" class="board" aria-label="Space bar: show the next look" hidden></button>
+  <p class="now" role="status" data-looks={JSON.stringify(looks.map(({ name, says }) => `${name}. ${says}`))}></p>
+</div>
+<style is:inline set:html={rules} />
+<script>
+  import { viewer } from '../scripts/viewer';
+  viewer(document.querySelector<HTMLElement>('.viewer')!);
+</script>
+
+<style>
+  .viewer { position: relative; width: var(--frame); aspect-ratio: var(--ratio); }
+  .art { position: absolute; inset: 0; pointer-events: none; }
+  .art :global(picture), .slot { position: absolute; display: block; }
+  .art :global(img) { display: block; width: 100%; height: 100%; max-width: none; }
+  .art > :global(.base) { inset: var(--base); }
+  .more { position: absolute; inset: var(--card); }      /* the glass */
+  .art :global(.card) { inset: 0; opacity: 0; }
+  .viewer[data-look='1'] :global(.c1), .viewer[data-look='2'] :global(.c2) { opacity: 1; }
+  .art > :global(.off) { inset: var(--off); opacity: 0; }
+  .art > :global(.down) { inset: var(--down); opacity: 0; }
+  .viewer.dark :global(.off), .viewer.push :global(.down) { opacity: 1; }
+  .keys { position: absolute; }
+  .keys > :global(picture) { inset: 0; opacity: 0; }
+  .keys > :global(.on) { opacity: 1; }
+  .slot { inset: var(--slide); clip-path: var(--lip); }
+  .slot :global(picture) { inset: 0; transform: translateY(104%); }
+  .viewer:not(.empty)[data-look='0'] :global(.s0), .viewer:not(.empty)[data-look='1'] :global(.s1), .viewer:not(.empty)[data-look='2'] :global(.s2) { transform: none; }
+  .board { position: absolute; inset: var(--board); margin: -1.2%; padding: 0; border: 0; border-radius: 1rem; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .board:focus-visible { outline: 3px solid var(--head); outline-offset: 3px; }
+  .now { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .slot :global(picture) { transition: transform .24s cubic-bezier(.5, 0, .9, .5); }
+    .viewer:not(.empty) .slot :global(picture) { transition: transform .38s cubic-bezier(.25, 1.5, .5, 1); }
+    .viewer.strike :global(.off) { animation: strike .46s linear; }
+  }
+  /* the lamp takes two tries */
+  @keyframes strike { 0% { opacity: 1; } 12% { opacity: .3; } 22% { opacity: .85; } 40% { opacity: .75; } 100% { opacity: 0; } }
+</style>

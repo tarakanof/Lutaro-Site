@@ -1,4 +1,6 @@
-name: Deploy to GitHub Pages
+# Cloudflare builds and serves the site itself. This runs the checks, and keeps
+# the old address on GitHub Pages alive as redirects.
+name: Check and publish redirects
 
 on:
   push:
@@ -35,8 +37,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build Astro site
-        uses: withastro/action@v3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build
+      - run: node scripts/build-redirects.mjs
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: redirects
 
   deploy:
     needs: build

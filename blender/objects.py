@@ -14,11 +14,15 @@ for x,y,z,r in ((-2.9,0,-.9,2.5),(-.9,.1,1.0,3.3),(1.7,0,.3,2.9),(3.3,0,-.9,2.4)
 bpy.context.view_layer.update(); me=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o)
 for v in me.vertices: v.co.z=max(v.co.z,-2.3+.12*max(0,-2.3-v.co.z)) if v.co.z<-2.3 else v.co.z
 q=obj('cloud',me,en('sky','5CC0FF',rough=.38),c); smooth(q,60)
-# 1 envelope with a slide poking out
-c=cell(1,16,-8); kr=mat('kraft',lin('F5B62A'),rough=.7,bump=.12,bscale=30); kd=mat('kraftd',lin('DE9612'),rough=.7,bump=.12,bscale=30)
-plate('back',[rrect(8.2,5.8,.3)],.12,.04,kd,c,2,(0,.35,-1.3),(math.pi/2,0,0)); slide('coastline',c,(.5,.0,1.0),(math.pi/2,math.radians(-7),0),glow=.35)
-plate('front',[[(-4.1,-2.9),(4.1,-2.9),(4.1,2.7),(3.8,2.75),(.35,-.35),(0,-.5),(-.35,-.35),(-3.8,2.75),(-4.1,2.7)]],.14,.05,kr,c,2,(0,-.3,-1.3),(math.pi/2,0,0))
-plate('fl',[[(-3.9,-2.9),(3.9,-2.9),(.4,.1),(0,.25),(-.4,.1)]],.1,.04,kd,c,2,(0,-.44,-1.28),(math.pi/2,0,0)); lathe('seal',[(0,.22),(.62,.2),(.78,.1),(.78,0)],en('wax','D8321C'),c,(0,-.48,-1.25),(math.pi/2,0,0),n=48)
+# 1 a chest of three drawers, the middle one open, with slides in it
+c=cell(1,-30,4); gr=en('chest','2FA36B',rough=.4); gd=en('chestd','23865A',rough=.45); box('chest',(6.6,6.0,7.4),.4,gr,c,(0,.4,-.1),seg=8)
+for x in (-2.5,2.5):
+    for y in (-1.8,2.6): lathe('foot',[(0,0),(.4,0),(.45,.5),(0,.5)],blk,c,(x,y,-4.25),n=32)
+def front(z,y): plate('dr',[rrect(5.9,2.0,.25)],.35,.1,gd if y<-3.2 else gr,c,3,(0,y,z),(math.pi/2,0,0)); plate('card',[rrect(2.1,.85,.1)],.06,.02,white,c,2,(-.0,y-.2,z+.35),(math.pi/2,0,0)); plate('hold',[rrect(2.4,1.1,.12),rrect(2.0,.75,.08)],.1,.03,gold,c,2,(0,y-.22,z+.35),(math.pi/2,0,0)); box('pull',(1.7,.45,.28),.12,gold,c,(0,y-.38,z-.5))
+front(2.25,-2.65); front(-2.45,-2.65); front(-.1,-6.0)
+for x in (-1,1): box('side',(.2,3.6,1.3),.05,gd,c,(x*2.7,-4.2,-.25))
+box('bottom',(5.4,3.6,.15),.03,gd,c,(0,-4.2,-.85))
+for i,k in enumerate(('coastline','cape-gold','blue-hour','october')): slide(k,c,(.1*(-1)**i,-5.2+i*.6,1.05),(math.pi/2-.16,0,0),glow=.35).scale=(.74,)*3
 # 2 armchair
 c=cell(2,-28); vel=mat('velvet',lin('E23F7A'),rough=.8,bump=.08,bscale=22,spec=.2); m=vel.node_tree.nodes['Principled BSDF']; m.inputs['Sheen Weight'].default_value=.6
 for x in (-3.0,3.0): box('arm',(1.7,5.4,3.6),.75,vel,c,(x,0,-1.2),seg=10)
@@ -32,7 +36,7 @@ tube('sh',[(-1.85,0,.4),(-1.85,0,1.9),(-1.3,0,3.35),(0,0,3.95),(1.3,0,3.35),(1.8
 lathe('kh',[(0,.03),(.34,.03),(.34,0)],blk,c,(0,-1.32,-1.25),(math.pi/2,0,0),n=40); box('kh2',(.3,.05,1.0),.05,blk,c,(0,-1.33,-1.75))
 # 4 memory card
 c=cell(4,-20,-6); cb=en('card','2B2F3A',rough=.45); plate('sd',[[(-2.7,-3.7),(2.7,-3.7),(2.7,3.7),(-1.3,3.7),(-2.7,2.3)]],.62,.12,cb,c,4,(0,0,0),(math.pi/2,0,0)); plate('lab',[rrect(4.6,4.5,.25)],.05,.02,en('lab','F7C62F',rough=.5),c,2,(0,-.32,-.75),(math.pi/2,0,0))
-D='/System/Library/Fonts/Supplemental/DIN Condensed Bold.ttf'; text('t','27',4.4,blk,c,(0,-.36,-.4),(math.pi/2,0,0),depth=.01,font=D); text('t2','MB',1.3,blk,c,(1.45,-.36,-2.4),(math.pi/2,0,0),depth=.01,font=D)
+D='/System/Library/Fonts/Supplemental/DIN Condensed Bold.ttf'; text('t','5',5.4,blk,c,(0,-.36,-1.45),(math.pi/2,0,0),depth=.01,font=D)
 for i in range(4): plate('rib',[rrect(.42,1.0,.1)],.06,.02,blk,c,2,(-.5+i*.8,-.32,2.75),(math.pi/2,0,0))
 box('lock',(.28,.5,.9),.08,white,c,(-2.7,0,1.0))
 # 5 magnifier

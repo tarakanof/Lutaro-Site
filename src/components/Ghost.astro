@@ -1,11 +1,20 @@
 ---
 /** The big quiet line drawings behind the sections. Decoration only. */
-interface Props { kind: 'film' | 'dial' | 'gamma' | 'iris' | 'scale' | 'finder' }
+interface Props { kind: 'film' | 'dial' | 'gamma' | 'iris' | 'scale' | 'finder' | 'reel' | 'lens' | 'scope' | 'bellows' | 'fold' | 'mounts' }
 const { kind } = Astro.props;
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 const polar = (r: number, deg: number) => [r * Math.cos((deg * Math.PI) / 180), r * Math.sin((deg * Math.PI) / 180)].map((v) => +v.toFixed(1));
 const curve = (f: (x: number) => number) => 'M' + range(61).map((i) => `${(i / 60) * 1000} ${(1000 - 1000 * f(i / 60)).toFixed(1)}`).join('L');
 const gammas = [(x: number) => x ** 0.45, (x: number) => Math.log2(1 + 28 * x) / Math.log2(29), (x: number) => x];
+// one glass element: where its two faces cross the axis, their radii (positive bulges to the left) and its half height
+const glass = (x1: number, r1: number, x2: number, r2: number, h: number) => {
+  const edge = (x: number, r: number) => +(x + Math.sign(r) * (Math.abs(r) - Math.sqrt(r * r - h * h))).toFixed(1);
+  const [a, b] = [edge(x1, r1), edge(x2, r2)];
+  return `M${a} ${-h}A${Math.abs(r1)} ${Math.abs(r1)} 0 0 ${r1 > 0 ? 0 : 1} ${a} ${h}H${b}A${Math.abs(r2)} ${Math.abs(r2)} 0 0 ${r2 > 0 ? 1 : 0} ${b} ${-h}Z`;
+};
+// the folds of a bellows that grows from the lens end to the film end, as [x, half height]
+const folds = range(29).map((i) => [-396 + i * 26, 268 + i * 4.6 + (i % 2 ? 46 : 0)] as const);
+const targets = [['R', 104], ['M', 61], ['B', 347], ['C', 284], ['G', 241], ['Y', 167]] as const;
 const feet = ['0.3', '0.5', '0.7', '1', '2', '5', '∞'];
 ---
 {kind === 'film' && (
@@ -14,6 +23,11 @@ const feet = ['0.3', '0.5', '0.7', '1', '2', '5', '∞'];
     {range(26).map((i) => <Fragment><rect x={i * 96 + 6} y="40" width="52" height="66" rx="13" /><rect x={i * 96 + 6} y="514" width="52" height="66" rx="13" /></Fragment>)}
     {range(4).map((i) => <rect x={i * 640 + 20} y="142" width="600" height="336" rx="10" />)}
     {range(4).map((i) => <text x={i * 640 + 62} y="250">{i + 11}</text>)}
+  </svg>
+)}
+{kind === 'mounts' && (
+  <svg class="ghost" viewBox="-10 -10 1780 1180" aria-hidden="true">
+    {range(6).map((i) => <g transform={`translate(${(i % 3) * 600} ${Math.floor(i / 3) * 600})`}><rect width="560" height="560" rx="30" /><rect x="35" y="40" width="490" height="326" rx="20" /></g>)}
   </svg>
 )}
 {kind === 'dial' && (
@@ -42,11 +56,59 @@ const feet = ['0.3', '0.5', '0.7', '1', '2', '5', '∞'];
     {feet.map((t, i) => <text x={i * 350 + 60} y="170">{t}</text>)}
   </svg>
 )}
+{kind === 'reel' && (
+  <svg class="ghost" viewBox="-520 -520 1040 1040" aria-hidden="true">
+    <circle r="505" /><circle r="190" /><circle r="60" />
+    {range(8).map((i) => <rect x="245" y="-78" width="225" height="156" rx="16" transform={`rotate(${i * 45})`} />)}
+  </svg>
+)}
+{kind === 'fold' && (
+  <svg class="ghost" viewBox="-1010 -1010 2020 1030" aria-hidden="true">
+    <path d="M-1000 0H1000" /><path d="M-1000 0A1000 1000 0 0 1 1000 0M-300 0A300 300 0 0 1 300 0" />
+    {range(11).map((i) => { const [x, y] = polar(1000, -15 * (i + 1)), [a, b] = polar(300, -15 * (i + 1)); return <path d={`M${a} ${b}L${x} ${y}`} />; })}
+    <circle r="46" />
+  </svg>
+)}
 {kind === 'finder' && (
   <svg class="ghost" viewBox="0 0 1500 1000" aria-hidden="true">
     <path d="M20 190V60a40 40 0 0 1 40-40h190M1250 20h190a40 40 0 0 1 40 40v130M1480 810v130a40 40 0 0 1-40 40h-190M250 980H60a40 40 0 0 1-40-40V810" />
     <circle cx="750" cy="500" r="190" /><circle cx="750" cy="500" r="74" /><path d="M560 500H440M940 500h120M750 310V230M750 690v80" />
     {range(13).map((i) => <path d={`M${510 + i * 40} 920v${i % 3 === 0 ? -50 : -26}`} />)}
+  </svg>
+)}
+{kind === 'lens' && (
+  <svg class="ghost" viewBox="-60 -520 1900 1040" aria-hidden="true">
+    <path d="M-900 0H2700" stroke-dasharray="70 26 8 26" />
+    <path d={[glass(120, 620, 262, 2600, 372), glass(286, 470, 420, 1500, 330), glass(420, 1500, 470, 262, 238), glass(842, -262, 892, 1700, 226), glass(892, 1700, 1040, -470, 262), glass(1066, 1500, 1170, -760, 278)].join('')} />
+    <path d="M664 -330V-168M664 330V168M634 -168H694M634 168H694" />
+    <path d="M-900 -262H175L420 -196L664 -150L905 -152L1130 -138L1760 0M-900 262H175L420 196L664 150L905 152L1130 138L1760 0" class="fine" />
+    <path d="M1760 -300V300" />
+    {[-1, 1].map((s) => <path d={`M20 ${s * 470}V${s * 505}H560V${s * 470}H1000V${s * 420}H1290V${s * 330}H1390M20 ${s * 470}H60V${s * 400}H250V${s * 372}`} />)}
+    {range(11).map((i) => <path d={`M${600 + i * 36} -470v-26M${600 + i * 36} 470v26`} />)}
+  </svg>
+)}
+{kind === 'scope' && (
+  <svg class="ghost" viewBox="-520 -520 1040 1040" aria-hidden="true">
+    <circle r="505" /><path d="M-505 0H505M0 -505V505" class="fine" /><circle r="250" class="fine" />
+    {range(72).map((i) => { const [x1, y1] = polar(505, i * 5), [x2, y2] = polar(i % 2 ? 487 : 470, i * 5); return <line {...{ x1, y1, x2, y2 }} />; })}
+    {targets.map(([name, at]) => { const [x, y] = polar(372, -at), [u, v] = polar(262, -at); return (
+      <Fragment>
+        <path d="M-40 -18V-40H-18M18 -40H40V-18M40 18V40H18M-18 40H-40V18" transform={`translate(${x} ${y}) rotate(${-at})`} />
+        <text x={u} y={v} text-anchor="middle" dominant-baseline="central">{name}</text>
+      </Fragment>
+    ); })}
+  </svg>
+)}
+{kind === 'bellows' && (
+  <svg class="ghost" viewBox="-640 -480 1180 1150" aria-hidden="true">
+    {[-1, 1].map((s) => <polyline points={folds.map(([x, h]) => `${x},${s * h}`).join(' ')} />)}
+    <path d={folds.filter((_, i) => i % 2).map(([x, h]) => `M${x} ${-h}v74`).join('')} class="fine" />
+    <path d="M-452 -318H-396V318H-452ZM-452 -186H-478V186H-452M-478 -132H-566V132H-478M-566 -158H-606V158H-566ZM-606 -112A300 300 0 0 0 -606 112" />
+    <path d="M332 -452H392V452H332ZM392 -420H436V420H392M436 -396H462V396H436M462 -300H500V-250H462" />
+    <path d="M-446 318V568M-402 318V568M340 452V568M384 452V568M-520 568H-328V650H-520ZM266 568H458V650H266Z" />
+    <path d="M-1000 588H-520M-328 588H266M458 588H1400M-1000 630H-520M-328 630H266M458 630H1400" />
+    <circle cx="-424" cy="609" r="30" /><circle cx="362" cy="609" r="30" /><circle cx="-424" cy="0" r="24" /><circle cx="362" cy="0" r="24" />
+    <path d={range(60).map((i) => `M${-310 + i * 9.6} 630v${i % 5 ? -10 : -20}`).join('')} class="fine" />
   </svg>
 )}
 <style>

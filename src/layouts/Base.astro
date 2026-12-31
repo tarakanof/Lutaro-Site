@@ -8,19 +8,21 @@ interface Props {
   description: string;
   /** The page's color: the band behind the header and the title. */
   tone?: 'red' | 'turquoise' | 'cobalt' | 'lime' | 'lilac' | 'amber';
-  /** The home page draws its own sections and puts its art under the header. */
+  /** The home page. Every other page uses Reading.astro, which adds the band and the text column. */
   home?: boolean;
 }
 const { title, description, tone = 'red', home = false } = Astro.props;
 const nav = [
-  { href: `${base}/setup/`, label: 'Setup' },
+  { href: `${base}/help/`, label: 'Help' },
   { href: `${base}/compatibility/`, label: 'Cameras' },
   { href: `${base}/format/`, label: 'Profile format', wide: true },
   { href: `${base}/support/`, label: 'Support' },
 ];
-const foot = [...nav, { href: `${base}/privacy/`, label: 'Privacy' }];
+const foot = [...nav, { href: `${base}/setup/`, label: 'Camera setup' }, { href: `${base}/privacy/`, label: 'Privacy' }];
 const current = Astro.url.pathname.replace(/\/?$/, '/');
 const canonical = new URL(current, Astro.site).href;
+/** The page for unknown addresses has no address of its own. */
+const lost = current === `${base}/404/`;
 const card = new URL(`${base}/og.jpg`, Astro.site).href;
 const mark = await getImage({ src: icon, width: 120, format: 'webp', quality: 90 });
 const BAND = { red: '#d92509', turquoise: '#10b3a9', cobalt: '#1746d6', lime: '#cfe53a', lilac: '#d8cdfb', amber: '#f6b02c' };
@@ -32,7 +34,7 @@ const BAND = { red: '#d92509', turquoise: '#10b3a9', cobalt: '#1746d6', lime: '#
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>{title}</title>
 <meta name="description" content={description} />
-<link rel="canonical" href={canonical} />
+{lost ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
 <meta name="theme-color" content={BAND[tone]} />
 {home && <meta name="color-scheme" content="only light" />}
 <link rel="icon" href={`${base}/favicon.ico`} sizes="48x48" />
@@ -42,7 +44,7 @@ const BAND = { red: '#d92509', turquoise: '#10b3a9', cobalt: '#1746d6', lime: '#
 <meta property="og:site_name" content="Lutaro" />
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
-<meta property="og:url" content={canonical} />
+{!lost && <meta property="og:url" content={canonical} />}
 <meta property="og:image" content={card} />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
@@ -59,18 +61,11 @@ const BAND = { red: '#d92509', turquoise: '#10b3a9', cobalt: '#1746d6', lime: '#
   <nav class="wrap" aria-label="Main">
     <a class="brand" href={`${base}/`} aria-current={home ? 'page' : undefined}><img src={mark.src} alt="" width="40" height="40" />Lutaro</a>
     {nav.map((item) => (
-      <a class:list={{ wide: item.wide }} href={item.href} aria-current={current === item.href ? 'page' : undefined}>{item.label}</a>
+      <a class:list={{ wide: item.wide }} href={item.href} aria-current={current === item.href ? 'page' : current.startsWith(item.href) ? 'true' : undefined}>{item.label}</a>
     ))}
   </nav>
 </header>
-{home ? (
-  <main id="main"><slot /></main>
-) : (
-  <main id="main">
-    <div class="band"><div class="wrap narrow"><slot name="title" /></div></div>
-    <div class="wrap narrow prose"><slot /></div>
-  </main>
-)}
+<main id="main"><slot /></main>
 <footer class="foot">
   <div class="wrap">
     <nav aria-label="Footer">
@@ -80,8 +75,9 @@ const BAND = { red: '#d92509', turquoise: '#10b3a9', cobalt: '#1746d6', lime: '#
     <p>
       Lutaro is an independent app, not affiliated with or endorsed by Sony.
       Sony and α are trademarks of Sony Group Corporation or its affiliates.
-      Apple, the Apple logo, iPhone and iPad are trademarks of Apple Inc. App
-      Store is a service mark of Apple Inc.
+      Apple, the Apple logo, iPhone, iPhone Duo, iPad, Mac and MacBook are
+      trademarks of Apple Inc. App Store is a service mark of Apple Inc. Kodak, Fujifilm and CineStill are
+      trademarks of their respective owners.
     </p>
   </div>
 </footer>
@@ -121,7 +117,7 @@ const BAND = { red: '#d92509', turquoise: '#10b3a9', cobalt: '#1746d6', lime: '#
   .top { position: absolute; z-index: 10; inset: 0 0 auto; padding-top: clamp(.75rem, 1.8vw, 1.625rem); color: var(--on-band); }
   .top nav { display: flex; align-items: center; gap: clamp(.875rem, 2.1vw, 1.875rem); font-size: 1.0625rem; font-weight: 500; letter-spacing: -.01em; }
   .top a { color: inherit; text-decoration: none; padding: .5rem 0; }
-  .top a:hover, .top a[aria-current="page"]:not(.brand) { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .375rem; }
+  .top a:hover, .top a[aria-current]:not(.brand) { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .375rem; }
   .top .brand { display: flex; align-items: center; gap: .75rem; margin-right: auto; font-weight: 700; font-size: 1.3125rem; letter-spacing: -.03em; }
   .top .brand img { width: 2.5rem; height: 2.5rem; border-radius: .575rem; }
 
@@ -136,59 +132,16 @@ const BAND = { red: '#d92509', turquoise: '#10b3a9', cobalt: '#1746d6', lime: '#
     .top .brand { font-size: 19px; gap: 10px; }
     .top .brand img { width: 34px; height: 34px; border-radius: 7.8px; }
     .top .wide { display: none; }
+    /* links big enough for thumbs */
+    .top nav a:not(.brand) { padding: 13.5px 2px; }
+    .foot nav { row-gap: 0; }
+    .foot nav a { padding: 10px 0; }
   }
-
-  /* ---- the quieter pages: a band of color, then plain reading */
-  .page {
-    color-scheme: light dark;
-    --text: #1d1d1f;
-    --text-secondary: #5f5f66;
-    --text-tertiary: #6c6c71;
-    --bg: #fff;
-    --surface: #f4f4f6;
-    --border: #dfdfe4;
-    --link: #0a55c8;
-    background: var(--bg);
-    color: var(--text);
-    font-size: 1.0625rem;
-    line-height: 1.6;
+  @media (max-width: 350px) {
+    .top nav { gap: 10px; font-size: 14px; }
+    .top .brand { font-size: 17px; gap: 7px; }
+    .top .brand img { width: 30px; height: 30px; border-radius: 6.9px; }
   }
-  @media (prefers-color-scheme: dark) {
-    .page {
-      --text: #f2f2f4;
-      --text-secondary: #aeaeb4;
-      --text-tertiary: #98989e;
-      --bg: #14151b;
-      --surface: #1f2129;
-      --border: #363945;
-      --link: #86b6ff;
-    }
-  }
-  .page .foot { margin-top: 1.5rem; }
-  .band {
-    background: var(--band);
-    color: var(--on-band);
-    padding: clamp(6.5rem, 11vw, 9.875rem) 0 calc(var(--cut) * .8 + 2.125rem);
-    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut) * .8), 0 100%);
-  }
-  .narrow { max-width: 46rem; }
-  .band h1 { margin: 0; font-size: clamp(2.375rem, 5vw, 4rem); font-weight: 800; line-height: 1; letter-spacing: -.045em; text-wrap: balance; }
-  .band p { margin: .875rem 0 0; font-size: 1.0625rem; font-weight: 500; }
-  .prose { padding: 1.625rem 0 4.5rem; }
-  .prose a { color: var(--link); text-underline-offset: 3px; }
-  .prose h2 { margin: 2.6rem 0 .6rem; font-size: 1.75rem; font-weight: 750; line-height: 1.14; letter-spacing: -.032em; }
-  .prose h3 { margin: 1.9rem 0 .4rem; font-size: 1.16rem; letter-spacing: -.015em; }
-  .prose ul, .prose ol { padding-left: 1.25rem; }
-  .meta { color: var(--text-tertiary); }
-  .band .meta { color: inherit; }
-  .band .meta code { background: rgb(0 0 0 / .28); color: inherit; }
-  .path { display: block; padding: .55rem .8rem; margin: .6rem 0; background: var(--surface); border-left: .25rem solid var(--band); border-radius: .25rem .625rem .625rem .25rem; font-size: .92em; font-weight: 500; }
-  .note { padding: .7rem .95rem; margin: .8rem 0; background: var(--surface); border-radius: .75rem; font-size: .92em; color: var(--text-secondary); }
-  .note .path { background: var(--bg); }
-  .overflow { overflow-x: auto; }
-  .page table { border-collapse: collapse; width: 100%; font-size: .92em; margin: .6rem 0; }
-  .page th, .page td { border: 1px solid var(--border); padding: .45rem .6rem; text-align: left; vertical-align: top; }
-  .page th { font-weight: 600; }
 </style>
 </body>
 </html>

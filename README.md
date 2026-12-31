@@ -1,18 +1,19 @@
 # Lutaro
 
-Public site and support hub for **Lutaro** - a native iPhone and iPad app
+Public site and support hub for **Lutaro** - a native iPhone, iPad and Mac app
 for managing Sony camera **Picture Profiles** and **Creative Looks**. Build a
 reusable library of looks, organize them with tags, and write them to your
-camera's slots over Wi-Fi or USB.
+camera's slots over Wi-Fi, or over USB from iPhone and iPad.
 
 ## Links
 
 - **App Store:** https://apps.apple.com/app/lutaro/id6799778506
-- **Camera setup guide:** https://tarakanof.github.io/Lutaro-Site/setup/
-- **Create a profile file:** https://tarakanof.github.io/Lutaro-Site/format/
-- **Camera compatibility:** https://tarakanof.github.io/Lutaro-Site/compatibility/
-- **Privacy policy:** https://tarakanof.github.io/Lutaro-Site/privacy/
-- **Support:** https://tarakanof.github.io/Lutaro-Site/support/ - email
+- **Help, with search:** https://lutaro.akitaka.me/help/
+- **Camera setup guide:** https://lutaro.akitaka.me/setup/
+- **Create a profile file:** https://lutaro.akitaka.me/format/
+- **Camera compatibility:** https://lutaro.akitaka.me/compatibility/
+- **Privacy policy:** https://lutaro.akitaka.me/privacy/
+- **Support:** https://lutaro.akitaka.me/support/ - email
   <lutaro@akitaka.me>, or [open an issue](https://github.com/tarakanof/Lutaro-Site/issues)
   (bug reports, questions, and feature requests welcome)
 
@@ -20,7 +21,7 @@ camera's slots over Wi-Fi or USB.
 
 Lutaro collects no data: no accounts, no analytics, no tracking, no servers.
 Your profile library stays on your device (or in your own iCloud). See the
-[full policy](https://tarakanof.github.io/Lutaro-Site/privacy/).
+[full policy](https://lutaro.akitaka.me/privacy/).
 
 ## Disclaimer
 
@@ -31,13 +32,18 @@ Lutaro is provided by the developer (<lutaro@akitaka.me>), not by Sony.
 ---
 
 This repository hosts the static site served at
-https://tarakanof.github.io/Lutaro-Site/ via GitHub Pages. The app itself is
+https://lutaro.akitaka.me/ on Cloudflare. The app itself is
 developed in a separate private repository.
 
 The site is built with [Astro](https://astro.build): pages live in
-`src/pages/`, the shared layout in `src/layouts/Base.astro`. Pushing to
-`main` builds and deploys via `.github/workflows/deploy.yml`. Local dev:
+`src/pages/`, the shared layout in `src/layouts/Base.astro`. Local dev:
 `npm install && npm run dev`.
+
+Pushing to `main` does two things. Cloudflare builds the site and serves `dist/`
+as set in `wrangler.jsonc`. `.github/workflows/deploy.yml` runs the checks and
+publishes a small redirect for every page to the old address,
+`tarakanof.github.io/Lutaro-Site/`. Released versions of the app open `/setup/`
+and `/privacy/` there, so keep the redirects running.
 
 The address is set once, in `SITE` and `BASE` at the top of
 `astro.config.mjs`. Links, canonical and social tags, the sitemap and
@@ -51,55 +57,34 @@ generated at build time from the vendored catalog export in `src/data/` - see
 refresh it. The build fails rather than publishing a camera claim it cannot
 validate.
 
-## Home page art
+## Help section
 
-The objects on the home page are Blender scenes in `blender/`. The masters they
-produce are in `src/assets/home/`; Astro makes the AVIF and WebP sizes from
-them at build time.
+Each file in `src/content/help/` is one page under `/help/`. Its
+[README](src/content/help/README.md) has the writing rules and the fields at the
+top of a page. The help home, the sitemap and the search index are made from
+those files, so a new page needs nothing else.
 
-- `kit.py` has the shared materials, slides and lights, `toaster.py` the red
-  camera. The other scripts are one scene each.
-- `flight.py` says where every slide of the hero is while the page scrolls, from
-  0 at the top to 1. `hero.py` renders any moment of it, for example
-  `python blender/hero.py test.png 1536 1104 32 desktop 0.5`.
-- `alternative/` has the scenes for the other art direction, which is kept in
-  `prototypes/a/`.
+Search runs in the browser with no service behind it. `src/lib/help-search.mjs`
+does the matching, and `/help/search.json` is its index. When people use a word
+the pages don't, add it to the page's `keywords`, or to the synonyms in that
+file if it holds everywhere. `src/lib/help-search.test.mjs` checks that real
+questions find the right page.
 
-To render again you need Python with Blender 5 as the `bpy` module, and Python
-with Pillow, numpy and pillow-avif-plugin for the image steps. `<kit>` is a folder
-that is not in this repository: the sample photos, app captures, app icon and
-Apple's device frames.
+## Art and design
 
-```sh
-python blender/textures.py <kit>/photos blender/tex   # slide photos and labels
-blender/render_all.sh <python with bpy> <out>         # every scene, or name some: hero-base tray
-python blender/build_images.py <out> <kit>            # masters, icons, social image
-python blender/flight_pack.py <out>                   # what the hero needs to move
-```
+[`docs/design-guide.md`](docs/design-guide.md) has everything about how the site looks: colors, type, the objects and
+the light on them, movement, app pictures, words, and how to add a section or a picture. It also says how to render
+the art again, where every asset comes from and which ones are not in this repository.
 
-The hero is a still picture first: `hero.webp` is the whole scene at the top of
-the page. After the first paint `src/scripts/hero.ts` puts a canvas over the part
-where things move, and `src/scripts/flight.ts` draws it with WebGL 2 for the
-current scroll position. Under reduced motion, without scripts or without WebGL 2
-the still stays.
+The objects are Blender scenes in `blender/`, the finished pictures are in `src/assets/`. Building the site needs
+neither Blender nor anything from outside this repository. A first build is slow, because it makes all picture sizes.
 
-The canvas lights the slides the way the scene does. `flight_bake.py` takes what
-it needs from Blender: the camera, the poses, the light on every slide, and the
-floor, the camera's top and the box without direct sun. The shader looks from each
-point towards the sun, sees which slides are in the way, and mixes the picture with
-sun (`hero-base`) and the one without. So a shadow is where Blender puts it, also
-on other slides. `flight_pack.py` writes all of it to `src/assets/home/flight/`;
-do not edit those files by hand. After a change in `flight.py`, render `hero`,
-`hero-m`, `flight-desktop` and `flight-mobile` again, then run `build_images.py`
-and `flight_pack.py`. After a change to the scene itself, render every `hero-*`
-too. A slide needs a clear path, because two that touch cut into each other on
-screen.
+The device frames in the finished pictures are Apple's, used under the Apple
+Design Resources License. They may be used only in pictures of app screens for
+Apple platforms, and no license for this repository extends to them.
 
-The home page has no dark version (`color-scheme: only light`). Don't put a CSS
-background behind an app capture to make it larger: extend the picture instead, in
-`build_images.py`. Extensions that darken pages change the color but not the picture.
+## Copyright
 
-To try a change, run one scene small and with few samples, for example
-`python blender/hero.py test.png 850 610 32`. If you move the slide in
-`bank.py` or the toast in `toast.py`, `build_images.py` prints the new overlay
-position for the styles in `src/pages/index.astro`.
+All rights reserved. The design, pictures and texts may not be reused.
+Material from others, such as the sample photos and Apple's device frames, keeps
+its own terms: see the [asset list](docs/design-guide.md#assets).

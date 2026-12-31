@@ -1,63 +1,116 @@
 ---
-import Base from '../layouts/Base.astro';
+import Reading from '../layouts/Reading.astro';
+import Pic from '../components/Pic.astro';
+import letter from '../assets/help/letter.webp';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
-<Base
+<Reading
   title="Lutaro - Support"
-  description="How to get help with Lutaro: email the developer, or open an issue. Includes what to send when a camera will not connect."
+  description="How to get help with Lutaro: email the developer, or open an issue. Includes what to send when a camera won’t connect."
   tone="amber"
+  class="support-page"
+  ghost="dial"
+  behind="bellows"
 >
+  <Pic slot="object" class="object" src={letter} quality={60} widths={[220, 330, 440, 660, 880]} sizes="(max-width: 700px) 18rem, (max-width: 1000px) 15rem, 29vw" eager alt="" />
   <Fragment slot="title">
     <h1>Support</h1>
+    <p>One developer makes Lutaro and answers the email.</p>
   </Fragment>
-  <p>
-    Lutaro is made by one developer. Both options below reach the same
-    person. Use whichever you prefer.
-  </p>
 
-  <h2>Email</h2>
-  <p>
-    <a href="mailto:lutaro@akitaka.me">lutaro@akitaka.me</a> - for questions,
-    bugs, and requests for a camera Lutaro does not support yet. Use email if
-    you do not want to post in public, or if you are sending a diagnostics
-    report.
-  </p>
+  <div class="ways">
+    <section>
+      <h2>Write to us</h2>
+      <p class="mail"><a href="mailto:lutaro@akitaka.me">lutaro@akitaka.me</a></p>
+      <p>
+        For questions, bugs and requests for a camera Lutaro doesn’t support
+        yet. Use email if you don’t want to post in public, or if you are
+        sending a diagnostics report.
+      </p>
+      <p>
+        Many answers are already in the <a href={`${base}/help/`}>help</a>:
+        search it for the message you see.
+      </p>
+    </section>
+    <section>
+      <h2>My camera won’t connect</h2>
+      <ol>
+        <li>Try the steps in <a href={`${base}/help/camera-not-found/`}>Camera not found</a>. If the camera connects and then drops out, see <a href={`${base}/help/connection-drops/`}>Connection drops</a>.</li>
+        <li>Still nothing? <a href="#report">Send us a report from the app</a>. It shows us what happened when you tried to connect.</li>
+      </ol>
+    </section>
+  </div>
 
-  <h2>Issue tracker</h2>
-  <p>
-    <a href="https://github.com/tarakanof/Lutaro-Site/issues">github.com/tarakanof/Lutaro-Site/issues</a>
-    - public, and the better place for problems other users may also have.
-  </p>
+  <div class="ways rest">
+    <section>
+      <h2 id="report">Send a diagnostics report</h2>
+      <p>
+        The app builds it on your device from a small record of recent
+        connection attempts.
+      </p>
+      <ul>
+        <li>
+          <strong>iPhone and iPad:</strong> <strong>Settings ▸ Diagnostics ▸ Prepare Report</strong>, then choose <strong>Email to the Developer</strong> in the share
+          sheet. The report is attached for you.
+        </li>
+        <li>
+          <strong>Mac:</strong> <strong>Settings ▸ Diagnostics ▸ Export Diagnostics</strong>, then attach the saved <code>.zip</code> to an email.
+        </li>
+      </ul>
+      <p>
+        Network addresses and serial numbers are hidden by default. Only send a
+        full-details report if we ask for one. Nothing is sent until you tap Send
+        yourself. See the
+        <a href={`${base}/privacy/`}>privacy policy</a>.
+      </p>
+    </section>
+    <div>
+      <section>
+        <h2>Public issue list</h2>
+        <p>
+          Use the <a href="https://github.com/tarakanof/Lutaro-Site/issues">issue list on
+          GitHub</a> for problems other users may also have. <strong>Everyone can read
+          what you post there</strong>, so send a report by email instead.
+        </p>
+      </section>
+      <section>
+        <h2>Asking about a camera</h2>
+        <p>
+          Check the <a href={`${base}/compatibility/`}>camera list</a> first. If
+          your camera isn’t there, run <strong>Check Camera Compatibility</strong> on the
+          same Diagnostics screen while the camera is connected, and send the
+          result. It shows exactly which Picture Profile data your camera offers.
+        </p>
+      </section>
+    </div>
+  </div>
 
-  <h2>If your camera will not connect</h2>
-  <p>
-    Send a diagnostics report. The app builds it on your device from a small
-    record of recent connection attempts. It answers most of what I would
-    otherwise have to ask you.
-  </p>
-  <ul>
-    <li>
-      <strong>iPhone and iPad:</strong> Settings &rsaquo; Diagnostics &rsaquo;
-      Prepare Report, then choose <em>Email to the Developer</em> in the share
-      sheet. The report is attached for you.
-    </li>
-    <li>
-      <strong>Mac:</strong> Settings &rsaquo; Diagnostics &rsaquo; Export
-      Diagnostics, then attach the saved <code>.zip</code> to an email.
-    </li>
-  </ul>
-  <p>
-    Network addresses and serial numbers are hidden by default. Only send a
-    full-details report if I ask for one. Nothing is sent until you tap Send
-    yourself. See the
-    <a href={`${base}/privacy/`}>privacy policy</a>.
-  </p>
-
-  <h2>Asking about a camera</h2>
-  <p>
-    Check the <a href={`${base}/compatibility/`}>camera list</a> first. If
-    your camera is not there, run <em>Check Camera Compatibility</em> on the
-    same Diagnostics screen while the camera is connected, and send the
-    result. It shows exactly which Picture Profile data your camera offers.
-  </p>
-</Base>
+  <style is:global>
+    .support-page { --column: 54rem; }
+    .support-page .ways { display: grid; grid-template-columns: 1fr 1fr; column-gap: 4rem; }
+    .support-page .ways h2 { margin-top: 0; }
+    .support-page .ways.rest { margin-top: 2.75rem; padding-top: 2.5rem; border-top: 2px solid var(--text); }
+    .support-page .rest h2 { font-size: 1.375rem; }
+    .support-page .rest section + section { margin-top: 2.25rem; }
+    .support-page .mail { margin: 0; font-size: clamp(1.375rem, 2.2vw, 1.625rem); font-weight: 750; letter-spacing: -.03em; }
+    .support-page .mail a { display: inline-block; padding: .3rem 0; }
+    /* the camera's rail lies on the footer, its two uprights in the empty space beside the text */
+    .support-page .behind .ghost { width: 108rem; left: calc(50vw - 56.5rem); bottom: -4.1rem; }
+    .support-page .band .wrap { min-height: 11rem; }
+    .support-page .band p { max-width: 24rem; text-wrap: balance; }
+    .support-page .stands .object { left: auto; right: -2rem; width: clamp(17rem, 29vw, 26rem); }
+    @media (max-width: 1000px) {
+      .support-page .stands .object { right: 0; width: 15rem; }
+      .support-page .stands > :is(h1, p) { max-width: calc(100% - 16rem); }
+    }
+    @media (max-width: 700px) {
+      .support-page .band .wrap { display: flex; flex-direction: column; min-height: 0; }
+      .support-page .stands .object { order: 1; float: none; width: min(100%, 17rem); margin: .25rem auto -2.25rem; }
+      .support-page .stands > :is(h1, p) { max-width: none; }
+    }
+    @media (max-width: 860px) {
+      .support-page .ways { display: block; }
+      .support-page .ways > * + * { margin-top: 2.5rem; }
+    }
+  </style>
+</Reading>

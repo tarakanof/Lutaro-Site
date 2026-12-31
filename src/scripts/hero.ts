@@ -1,5 +1,6 @@
 /** Runs the hero's flight: loads its parts once the page has painted, then lets the slides follow the scroll position. */
 import type { Numbers, Pictures } from './flight';
+import { context, fetchPicture } from './gl';
 
 type Parts = Record<'desktop' | 'mobile', { numbers: string; pictures: Record<keyof Pictures, string[]> }>;
 const canvas = document.querySelector<HTMLCanvasElement>('canvas.flight')!;
@@ -9,18 +10,6 @@ const RUN = { desktop: 0.33, mobile: 0.86 }; // how far to scroll for the whole 
 const LAG = 45; // ms: the slides follow the page softly, so the notches of a wheel don't show
 const MOST = 5.5e6; // pixels to draw at most
 
-/** The browser picks format and size, as it does for any picture on the page. */
-async function fetchPicture(sets: string[], width: number) {
-  const picture = document.createElement('picture'), img = new Image();
-  const types = ['image/avif', 'image/webp'];
-  if (sets.length > 1) sets.forEach((set, i) => picture.append(Object.assign(document.createElement('source'), { type: types[i], srcset: set, sizes: `${width}px` })));
-  picture.append(img);
-  img.fetchPriority = 'low';
-  if (sets.length === 1) img.src = sets[0];
-  await img.decode().catch(() => new Promise((done, fail) => { if (img.complete && img.naturalWidth) done(0); else { img.onload = done; img.onerror = fail; } }));
-  return createImageBitmap(img, { premultiplyAlpha: 'none' });
-}
-
 let run = 0;
 let stop = () => {};
 async function start() {
@@ -29,8 +18,9 @@ async function start() {
   const mine = ++run;
   if (calm.matches) return;
   const view = phone.matches ? 'mobile' : 'desktop', { numbers, pictures } = parts[view];
-  const { context, flight } = await import('./flight'), gl = context(canvas);
+  const gl = context(canvas);
   if (!gl) return;
+  const { flight } = await import('./flight');
   const data: Numbers = await (await fetch(numbers)).json();
   const [left, top, right, bottom] = data.box;
   Object.assign(canvas.style, { left: `${left * 100}%`, top: `${top * 100}%`, width: `${(right - left) * 100}%`, height: `${(bottom - top) * 100}%` });
@@ -73,6 +63,12 @@ const again = () => { start().catch(() => canvas.classList.remove('on')); }; // 
 
 canvas.addEventListener('webglcontextlost', (event) => { event.preventDefault(); stop(); stop = () => {}; run++; canvas.classList.remove('on'); });
 canvas.addEventListener('webglcontextrestored', again);
+// far down the page the hero needs no context. The two handlers above clear up and start again
+let gone: WEBGL_lose_context | null = null;
+new IntersectionObserver((entries) => {
+  if (entries[entries.length - 1].isIntersecting) { gone?.restoreContext(); gone = null; }
+  else if (canvas.classList.contains('on')) { gone = context(canvas)?.getExtension('WEBGL_lose_context') ?? null; gone?.loseContext(); }
+}, { rootMargin: '300% 0px' }).observe(canvas);
 phone.addEventListener('change', again);
 calm.addEventListener('change', again);
 if (document.readyState === 'complete') again();

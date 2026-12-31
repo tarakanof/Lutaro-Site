@@ -1,13 +1,13 @@
 ---
 /**
  * One picture in AVIF with a WebP fallback, at the widths given. `mobile` swaps
- * in another crop on phones. Decorative art passes alt="".
+ * in another crop on phones, at its own quality if it names one. Decorative art passes alt="".
  */
 import { PHONE, srcset, type Source } from '../lib/pictures';
 
 interface Props extends Source {
   alt: string;
-  mobile?: Source;
+  mobile?: Source & { quality?: number };
   quality?: number;
   eager?: boolean;
   class?: string;
@@ -16,7 +16,7 @@ const { src, widths, sizes, alt, mobile, quality = 60, eager = false, class: cla
 const own = { src, widths, sizes };
 const avif = await srcset(own, 'avif', quality);
 const webp = await srcset(own, 'webp', quality + 16);
-const small = mobile && { avif: await srcset(mobile, 'avif', quality), webp: await srcset(mobile, 'webp', quality + 16) };
+const small = mobile && { avif: await srcset(mobile, 'avif', mobile.quality ?? quality), webp: await srcset(mobile, 'webp', (mobile.quality ?? quality) + 16) };
 ---
 <picture class={className}>
   {mobile && small && (

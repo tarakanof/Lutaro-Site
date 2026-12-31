@@ -8,6 +8,9 @@ F='/System/Library/Fonts/Supplemental/'
 STAMP=F+'DIN Condensed Bold.ttf'; LAB=F+'DIN Alternate Bold.ttf'
 crop={'meadow':(.5,.35),'window-light':(.85,.5),'warm-dust':(.5,.9),'spring-air':(.7,.5)}
 N=1200
+# The free profiles that come with the app, each on a photo whose mood suits the name, and the stamp pad it gets. Sample photos, not taken with the profiles.
+STARTERS=[('Cinestill 50D','window-light',2),('Fuji 400H','meadow',0),('Vektro 100','northern',1),('Kodak Gold','warm-dust',2),
+          ('Kodak Portra 800','dusk-grid',0),('Senova Light','morning-fog',1),('The Ev Pro+','october',2),('Kodak Ektar 100','deep-water',0)]
 INK=[(24,44,104),(178,30,26),(30,30,34)]                      # stamp pads: blue, red, black
 PAPER=[(240,238,231),(229,229,227),(236,231,219)]
 DOT=[(236,72,60),(250,178,30),(40,178,104),(30,120,226)]
@@ -25,10 +28,11 @@ def press(mask,seed,rough):
     ink=.86+noise(seed,14,.09)+noise(seed+1,1.3,.07)*rough+rim.clip(0,1)*.5
     skip=(noise(seed+2,2.2,1)>2.35)*.7*rough
     return Image.fromarray(((m*(ink-skip)).clip(0,1)*255).astype('uint8')).filter(ImageFilter.GaussianBlur(.7))
-for i,c in enumerate(json.load(open(src+'/credits.json'))):
-    k=c['file'][:-4]; im=Image.open(f'{src}/{c["file"]}').convert('RGB')
+looks=[(c['look'],c['file'][:-4],None) for c in json.load(open(src+'/credits.json'))]
+for i,(look,photo,pad) in enumerate(looks+STARTERS):
+    k=photo if pad is None else look.lower().replace('+',' plus').replace(' ','-'); im=Image.open(f'{src}/{photo}.jpg').convert('RGB')
     w,h=im.size; W,H=(w,int(w/1.5)) if w/h<1.5 else (int(h*1.5),h)
-    fx,fy=crop.get(k,(.5,.5)); x,y=int((w-W)*fx),int((h-H)*fy)
+    fx,fy=crop.get(photo,(.5,.5)); x,y=int((w-W)*fx),int((h-H)*fy)
     im.crop((x,y,x+W,y+H)).resize((1200,800),Image.LANCZOS).save(f'{out}/film-{k}.jpg',quality=92)
     r=random.Random(i*7+3); base=np.array(PAPER[i%3],float)
     a=base[None,None]+(noise(i,2.2,1.5)+noise(i+50,60,1.1)+noise(i+90,.6,1.3))[...,None]
@@ -43,10 +47,10 @@ for i,c in enumerate(json.load(open(src+'/credits.json'))):
         d.rectangle((92,206,1108,212),fill=lab)
     elif i%3==2: spaced(d,(600,152),'COLOR SLIDE',ImageFont.truetype(LAB,44),lab,9)
     # the name, stamped
-    s=c['look'].upper(); size=158; f=ImageFont.truetype(STAMP,size); track=10; t=Image.new('L',(N,N),0); td=ImageDraw.Draw(t)
-    while spaced(td,(600,-900),s,f,0,track)>800: size-=6; f=ImageFont.truetype(STAMP,size)
-    spaced(td,(600+r.uniform(-34,34),1052+r.uniform(-8,12)),s,f,255,track)
-    t=t.rotate(r.uniform(-1.9,1.9),center=(600,1060),resample=Image.BICUBIC); ink=INK[(i*2)%3]
+    s=look.upper(); size=158 if pad is None else 172; f=ImageFont.truetype(STAMP,size); track=10; t=Image.new('L',(N,N),0); td=ImageDraw.Draw(t)
+    while spaced(td,(600,-900),s,f,0,track)>(800 if pad is None else 1010): size-=6; f=ImageFont.truetype(STAMP,size)
+    spaced(td,(600+r.uniform(-34,34)*(pad is None),1052+r.uniform(-8,12)),s,f,255,track)
+    t=t.rotate(r.uniform(-1.9,1.9),center=(600,1060),resample=Image.BICUBIC); ink=INK[(i*2)%3 if pad is None else pad]
     m.paste(Image.new('RGB',(N,N),ink),mask=press(t,i*11,1))
     # sorting dot, stuck on by hand
     if i%3!=2 and i%2==0:

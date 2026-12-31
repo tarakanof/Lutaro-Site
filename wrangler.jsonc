@@ -1,0 +1,14 @@
+{
+  "name": "lutaro-site",
+  "compatibility_date": "2026-12-30",
+  // Deploying creates the DNS record and the certificate for this address.
+  "routes": [{ "pattern": "lutaro.akitaka.me", "custom_domain": true }],
+  // One public address only: no copy on workers.dev.
+  "workers_dev": false,
+  "preview_urls": false,
+  // Only files, no code: Cloudflare serves these without counting requests.
+  "assets": {
+    "directory": "./dist/",
+    "not_found_handling": "404-page"
+  }
+}

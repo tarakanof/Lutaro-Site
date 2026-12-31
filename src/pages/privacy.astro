@@ -1,36 +1,34 @@
 ---
-import Base from '../layouts/Base.astro';
+import Reading from '../layouts/Reading.astro';
 ---
-<Base
+<Reading
   title="Lutaro - Privacy Policy"
-  description="Privacy policy for Lutaro, the Sony camera Picture Profile manager for iOS, iPadOS, and macOS."
+  description="Privacy policy for Lutaro, the Sony camera Picture Profile manager for iOS, iPadOS and macOS."
   tone="lilac"
+  ghost="iris"
 >
   <Fragment slot="title">
     <h1>Lutaro Privacy Policy</h1>
-    <p class="meta">Effective 2 July 2026</p>
+    <p class="meta">Effective 31 December 2026</p>
   </Fragment>
 
   <p>
     Lutaro is an app for managing Sony camera Picture Profiles and Creative
-    Looks on iPhone, iPad, and Mac.
+    Looks on iPhone, iPad and Mac.
     <strong>Lutaro collects no data about you.</strong> There are no accounts,
-    no analytics, no tracking, no ads, and no servers of ours. Nothing you do
-    in the app is sent to us or to anyone else.
+    no analytics, no tracking and no ads, and we run no servers. Nothing you do
+    in the app is sent to us unless you send it yourself, such as a report.
   </p>
 
   <h2>Data we collect</h2>
-  <p>
-    None. Lutaro has no analytics or tracking of any kind. The app never
-    sends anything to us.
-  </p>
+  <p>None.</p>
 
   <h2>Your profile library</h2>
   <p>
-    The profiles, tags, and preview images you create stay on your device. If
+    The profiles, tags and preview images you create stay on your device. If
     you turn on iCloud, the library can sync through <em>your own</em> iCloud
     account. Apple handles that data under
-    <a href="https://www.apple.com/legal/privacy/">Apple's privacy policy</a>.
+    <a href="https://www.apple.com/legal/privacy/">Apple’s privacy policy</a>.
     We never see it.
   </p>
 
@@ -41,16 +39,48 @@ import Base from '../layouts/Base.astro';
     camera through the cable and sends nothing anywhere else.
   </p>
   <p>
-    Your camera password is kept in the device Keychain. Connection details,
-    such as the camera's name, stay on your device. The app sends your user
-    name and password to your camera only, never anywhere else.
+    Your camera’s user name and password are kept in Apple’s Keychain. Unless
+    you turn off Keep in iCloud, they also sync to your other devices through
+    your own iCloud Keychain, together with the camera’s name, model, serial
+    number and security key. Apple encrypts this end to end, and we never see
+    it. Lutaro itself sends your login only to your camera.
+  </p>
+  <p>
+    On iPhone and iPad, Lutaro can also use Bluetooth to wake your camera and
+    turn on its Wi-Fi. To join that Wi-Fi, the app reads its name and password
+    from the camera and passes them to iOS. Lutaro does not store or log them.
+    If you turn on Remember Camera Wi-Fi, iOS keeps them so it can join again.
+    You can turn Bluetooth off in the app’s settings.
   </p>
 
   <h2>Local network access</h2>
   <p>
     The app asks for local-network permission only to find and connect to
-    your camera on your Wi-Fi network. It does not scan for, connect to, or
-    collect anything about other devices.
+    your camera on your Wi-Fi network. To find your camera, it checks which
+    devices on your network answer, and may list ones it can’t identify. This
+    stays on your device.
+  </p>
+
+  <h2>Location</h2>
+  <p>
+    Lutaro Pro can send your device’s position to your camera, so the camera
+    can write it into your photos. This is off until you turn it on. While it
+    is on, the app reads your precise location, also with the screen locked,
+    and sends it over Bluetooth to your camera only. Lutaro does not store, log
+    or upload it, and we never receive it. You can stop it at any time in the
+    app or on the lock screen, or withdraw the permission in Settings. Photos
+    you share later may contain the location the camera wrote into them.
+  </p>
+  <p>
+    On iPhone and iPad, Lutaro also uses the Location permission to read the
+    name of the Wi-Fi network you are on. Apple requires that permission
+    before an app can read it. The app compares the name with the camera’s
+    network, so it can connect faster when both are on the same one. If you
+    turn on Keep trying Wi-Fi in Camera Companion, the app also keeps the name
+    in memory while Companion runs, to check that you are still on the same
+    network. The name is never saved to your device’s storage, logged or sent
+    anywhere. To stop the app reading it, turn off Network Detection in the
+    app’s settings.
   </p>
 
   <h2>Photo library access</h2>
@@ -79,4 +109,4 @@ import Base from '../layouts/Base.astro';
     <a href="mailto:lutaro@akitaka.me">lutaro@akitaka.me</a>, or open an issue at
     <a href="https://github.com/tarakanof/Lutaro-Site/issues">github.com/tarakanof/Lutaro-Site/issues</a>.
   </p>
-</Base>
+</Reading>

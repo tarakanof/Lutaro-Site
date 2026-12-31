@@ -1,0 +1,342 @@
+---
+import { base, SUPPORT_EMAIL } from '../../lib/site.mjs';
+
+/**
+ * The search of every help page. It is always at hand: a slim bar that stays at
+ * the top of the window. On an article the results lie over the page. On the
+ * first help page the field is large and lies in the band; scrolled away, the
+ * same field becomes the slim bar.
+ */
+interface Props {
+  /** /help/ takes ?q= from the address, so a search can be linked and works from any page. */
+  hub?: boolean;
+}
+const { hub = false } = Astro.props;
+---
+<div class="help-find" data-index={`${base}/help/search.json`} data-hub={hub ? '' : undefined}>
+  <div class="wrap">
+  {hub && <i class="help-search-mark" aria-hidden="true"></i>}
+  <form class="help-search" role="search" action={`${base}/help/`} method="get">
+    <label for="help-q">Search help</label>
+    <div class="help-search-field">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3.5a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm5 12 5.5 5.5" /></svg>
+      <input id="help-q" name="q" type="search" placeholder={hub ? 'Try “camera not found” or a message you see' : 'Search help'} autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" />
+    </div>
+    <p class="help-search-said" role="status"></p>
+  </form>
+  <div class="help-search-out" hidden>
+    <div class="help-search-status"></div>
+    <ol class="help-search-results" hidden></ol>
+  </div>
+  <template class="help-search-none">
+    <p>Nothing found. Try fewer words, or the exact words on your screen. You can also <a href={`mailto:${SUPPORT_EMAIL}`}>write to us</a>.</p>
+    {!hub && <p><a href={`${base}/help/`}>All help topics</a></p>}
+  </template>
+  </div>
+</div>
+
+<script>
+  import { marks, meant, prepare, search, snippet } from '../../lib/help-search.mjs';
+
+  type Page = { url: string; title: string; description: string; category: string };
+
+  for (const find of document.querySelectorAll<HTMLElement>('.help-find')) {
+    const form = find.querySelector('form')!;
+    const input = find.querySelector('input')!;
+    const out = find.querySelector<HTMLElement>('.help-search-out')!;
+    const status = find.querySelector<HTMLElement>('.help-search-status')!;
+    const list = find.querySelector<HTMLOListElement>('.help-search-results')!;
+    const said = find.querySelector<HTMLElement>('.help-search-said')!;
+    const none = find.querySelector<HTMLTemplateElement>('.help-search-none')!;
+    const mark = find.querySelector<HTMLElement>('.help-search-mark');
+    const hub = find.hasAttribute('data-hub');
+    const view = window.visualViewport;
+    let saying = 0;
+    let open = false;
+    let over = false; // the results lie over the page: always on an article, on the first page only when the field is the slim bar
+    let place = 0; // where the reader was when they opened
+    let index: Promise<ReturnType<typeof prepare>> | undefined;
+
+    const load = () =>
+      (index ??= fetch(find.dataset.index!)
+        .then((response) => {
+          if (!response.ok) throw new Error(String(response.status));
+          return response.json();
+        })
+        .then(prepare)
+        .catch((error) => {
+          index = undefined; // the next key press tries again
+          throw error;
+        }));
+
+    /** A line of a result, with the words that were searched for marked. */
+    const line = (className: string, text: string, wanted: Set<string>) => {
+      const node = document.createElement('span');
+      node.className = className;
+      for (const [piece, found] of marks(text, wanted)) {
+        if (!found) { node.append(piece); continue; }
+        const mark = document.createElement('mark');
+        mark.textContent = piece;
+        node.append(mark);
+      }
+      return node;
+    };
+
+    /** A screen reader hears the outcome once the typing stops, not after every letter. */
+    const say = (text: string) => {
+      clearTimeout(saying);
+      saying = window.setTimeout(() => { said.textContent = text; }, text ? 700 : 0);
+    };
+
+    /** How far the page has gone past the point where the large field reaches the top. */
+    const past = () => (mark ? parseFloat(getComputedStyle(form).top) - mark.getBoundingClientRect().top : 0);
+    const jump = (top: number) => scrollTo({ top, behavior: 'instant' });
+
+    /** Results over the page end where the visible part of the window ends, also with a phone's keyboard open. */
+    const fit = () => {
+      if (!open || !over) return;
+      const end = view ? view.offsetTop + view.height : innerHeight;
+      out.style.setProperty('--room', `${Math.max(96, end - out.getBoundingClientRect().top)}px`);
+    };
+
+    const lay = (yes: boolean) => {
+      over = yes;
+      out.classList.toggle('over', over);
+      document.documentElement.toggleAttribute('data-help-searching', hub && open && !over && !list.hidden);
+    };
+
+    /** `fill` puts the results in. Where they go is decided first, so that they never take room in the page by mistake. */
+    const appear = (fill: () => void) => {
+      if (!open) {
+        open = true;
+        place = scrollY;
+        lay(!hub || past() > 0);
+        out.hidden = false;
+      } else if (!over && past() > 0) {
+        jump(scrollY - past()); // a new search starts at its first result
+      }
+      fill();
+      lay(over);
+      if (!over) return;
+      out.scrollTop = 0;
+      // Little room between the field and the keyboard: the bar goes up to the edge.
+      const top = find.getBoundingClientRect().top;
+      if (!hub && top > 0 && (view?.height ?? innerHeight) - out.getBoundingClientRect().top < 260) jump(scrollY + top);
+      fit();
+    };
+
+    /** `back` puts the reader where they were. */
+    const close = (back = false) => {
+      say('');
+      if (!open) return;
+      open = false;
+      const stay = over;
+      list.hidden = true;
+      list.replaceChildren();
+      status.replaceChildren();
+      out.hidden = true;
+      lay(false);
+      if (back && stay && Math.abs(scrollY - place) > 1) jump(place);
+    };
+
+    const show = async () => {
+      const query = input.value.trim();
+      if (query.length < 2) { // one letter says nothing yet
+        close(true);
+        return;
+      }
+      let results;
+      let wanted: Set<string>;
+      try {
+        const pages = await load();
+        results = search(pages, query);
+        wanted = meant(pages, query);
+      } catch {
+        const sorry = 'The search could not load. Check your connection and try again.';
+        appear(() => { status.textContent = sorry; });
+        say(sorry);
+        return;
+      }
+      if (query !== input.value.trim()) return; // typed on while it loaded
+      const items = results.map(({ page, section }: { page: Page; section: { anchor: string; heading: string; text: string } | null }) => {
+        const link = document.createElement('a');
+        link.href = section?.anchor ? `${page.url}#${section.anchor}` : page.url;
+        link.append(
+          line('help-search-title', page.title, wanted),
+          line('help-search-where', section?.heading ? `${page.category} › ${section.heading}` : page.category, wanted),
+          line('help-search-text', snippet(section, query) || page.description, wanted),
+        );
+        const item = document.createElement('li');
+        item.append(link);
+        return item;
+      });
+      appear(() => {
+        list.replaceChildren(...items);
+        list.hidden = items.length === 0; // with nothing to show, the topics of the first page stay
+        if (items.length) status.textContent = items.length === 1 ? '1 page' : `${items.length} pages`;
+        else status.replaceChildren(none.content.cloneNode(true));
+      });
+      say(status.textContent!.trim());
+    };
+
+    /** To a result, without moving the page behind it. */
+    const go = (link: HTMLElement) => {
+      link.focus({ preventScroll: over });
+      if (!over) return;
+      const box = out.getBoundingClientRect();
+      const { top, bottom } = link.getBoundingClientRect();
+      if (top < box.top) out.scrollTop -= link.closest('li')!.previousElementSibling ? box.top - top + 8 : out.scrollTop;
+      else if (bottom > box.bottom) out.scrollTop += Math.min(bottom - box.bottom + 8, top - box.top - 8);
+    };
+
+    input.addEventListener('input', show);
+    input.addEventListener('focus', () => { if (!open && input.value.trim().length > 1) show(); });
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      await show();
+      const first = list.querySelector('a');
+      if (first) go(first);
+    });
+    // The arrow keys walk through the results, and back up into the field.
+    find.addEventListener('keydown', (event) => {
+      const links = [...list.querySelectorAll('a')];
+      const at = links.indexOf(document.activeElement as HTMLAnchorElement);
+      const typing = document.activeElement === input;
+      if (event.isComposing) return;
+      if (event.key === 'Escape') {
+        if (!input.value) return;
+        if (over || typing) { input.value = ''; close(true); }
+        input.focus({ preventScroll: true });
+      } else if (!links.length || (at < 0 && !typing)) return;
+      else if (event.key === 'ArrowDown') go(links[at + 1] ?? links[at]);
+      else if (event.key === 'ArrowUp' && at > 0) go(links[at - 1]);
+      else if (event.key === 'ArrowUp' && at === 0) { input.focus({ preventScroll: over }); out.scrollTop = 0; }
+      else return;
+      event.preventDefault();
+    });
+    // A result on this same page: the results go, the page moves.
+    list.addEventListener('click', (event) => {
+      const link = (event.target as HTMLElement).closest('a');
+      if (!link || event.metaKey || event.ctrlKey || event.shiftKey || link.pathname !== location.pathname) return;
+      close();
+      if (link.hash) return;
+      event.preventDefault();
+      history.replaceState(null, '', location.pathname);
+      jump(0);
+    });
+    // Results over the page never stay in the way of what is behind them.
+    document.addEventListener('pointerdown', (event) => { if (over && !find.contains(event.target as Node)) close(); });
+    find.addEventListener('focusout', (event) => {
+      const next = event.relatedTarget as Node | null;
+      if (over && next && !find.contains(next)) close();
+    });
+    for (const target of [view, window]) for (const type of ['resize', 'scroll']) target?.addEventListener(type, fit, { passive: true });
+
+    if (hub) {
+      // Scrolled to the top of the window, the large field gets smaller at the pace of the scrolling.
+      let small = -1;
+      const shrink = () => {
+        const now = past();
+        const most = input.offsetHeight + Math.max(small, 0) - parseFloat(getComputedStyle(find).getPropertyValue('--least')) * parseFloat(getComputedStyle(document.documentElement).fontSize);
+        const next = Math.max(0, Math.min(most, now));
+        if (next !== small) { small = next; find.style.setProperty('--shrink', `${small}px`); }
+        if (open && over && now < 0) lay(false);
+      };
+      addEventListener('scroll', shrink, { passive: true });
+      addEventListener('resize', shrink);
+      shrink();
+      const q = new URLSearchParams(location.search).get('q');
+      if (q) input.value = q;
+      input.addEventListener('change', () => {
+        const value = input.value.trim();
+        history.replaceState(null, '', value ? `?q=${encodeURIComponent(value)}` : location.pathname);
+      });
+      if (input.value) show(); // from ?q=, or kept by the browser on Back
+    }
+    // Loaded before it is needed: the next step may be a camera's Wi-Fi, which has no internet.
+    const early = () => load().catch(() => {});
+    if ('requestIdleCallback' in window) requestIdleCallback(early, { timeout: 4000 });
+    else addEventListener('load', () => setTimeout(early, 500));
+  }
+</script>
+
+<style is:global>
+  .page {
+    --head: calc(clamp(.75rem, 1.8vw, 1.625rem) + 3.5rem);
+    --least: 2.75rem;
+    --pad: .375rem;
+    --bar: calc(var(--least) + 2 * var(--pad));
+  }
+  @media (max-height: 30rem) { .page { --least: 2.375rem; --pad: .1875rem; } } /* a phone held sideways */
+
+  /* The bar has the color of the band, so it shows only when the band has gone. */
+  .help-find { position: sticky; z-index: 5; top: 0; height: var(--bar); padding-top: var(--pad); }
+  .help-find::before { content: ""; position: absolute; inset: 0; background: var(--band); }
+  .help-find > .wrap { position: relative; }
+  .help-page { padding-top: var(--head); }
+  .help-page .band { margin-top: calc(-1 * (var(--head) + var(--bar))); padding-top: calc(var(--head) + var(--bar) + clamp(1rem, 1.6vw, 1.75rem)); }
+
+  /* the drawing starts under the bar, which would cut it */
+  .help-page .band .ghost { width: 28rem; left: calc(50vw + 13.5rem); top: calc(var(--head) + var(--bar) + .5rem); }
+  @media (max-width: 1239px) { .help-page .band .ghost { width: 17rem; left: calc(50vw + 3.5rem); } }
+  @media (max-width: 700px) { .help-page .band .ghost { left: calc(100vw - 13rem); } }
+
+  .help-search { max-width: 43rem; margin: 0; }
+  .help-search label, .help-search-said { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .help-search-field { position: relative; }
+  .help-search-field svg { position: absolute; left: .85rem; top: 50%; width: 1.35rem; translate: 0 -50%; fill: none; stroke: #02302e; stroke-width: 2.6; stroke-linecap: round; pointer-events: none; }
+  .help-search input { appearance: none; color-scheme: light; display: block; width: 100%; height: var(--least); margin: 0; padding: 0 1rem 0 2.75rem; font: inherit; font-size: 1.0625rem; font-weight: 500; color: #1d1d1f; background: #fff; border: 2px solid #02302e; border-radius: .625rem; text-overflow: ellipsis; }
+  .help-search input::placeholder { color: #5f5f66; opacity: 1; }
+  .help-search input:focus-visible { outline: 3px solid var(--on-band); outline-offset: 0; border-radius: .625rem; }
+
+  .help-search-status { color: var(--text-secondary); font-weight: 500; line-height: 1.5; }
+  .help-search-status p { margin: 0 0 .5rem; }
+  .help-search-status a { color: var(--link); text-underline-offset: 3px; }
+  .help-find .help-search-results { list-style: none; margin: .5rem 0 0; padding: 0; border-top: 2px solid var(--text); }
+  .help-find .help-search-results li { margin: 0; padding: 0; border-bottom: 1px solid var(--border); }
+  .page .help-search-results a { display: block; padding: .9rem 0 1rem; color: var(--text); text-decoration: none; line-height: 1.45; }
+  .help-search-results a:focus-visible { outline: 3px solid var(--link); outline-offset: 0; border-radius: .25rem; }
+  .help-search-results span { display: block; }
+  .help-search-title { font-size: 1.25rem; font-weight: 700; line-height: 1.25; letter-spacing: -.02em; }
+  .help-search-results a:is(:hover, :focus-visible) .help-search-title { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .2em; }
+  .help-search-where { margin: .25rem 0; font-size: .9375rem; font-weight: 550; color: var(--accent); }
+  .help-search-text { font-size: 1rem; color: var(--text-secondary); }
+  .help-find mark { background: var(--found); color: #1d1d1f; border-radius: .15em; }
+
+  /* over the page */
+  .help-search-out.over { position: absolute; top: calc(100% + var(--pad)); left: 0; width: min(43rem, 100%); max-height: calc(var(--room, 70vh) - .5rem); overflow-y: auto; overscroll-behavior: contain; padding: .8rem 1.25rem 0; background: var(--bg); border: 2px solid var(--over, #02302e); border-radius: .75rem; }
+  .over .help-search-status { padding-bottom: .8rem; }
+  .over .help-search-status:has(+ :not([hidden])) { padding: 0; font-size: .9375rem; }
+  .help-find .over .help-search-results { margin-top: .4rem; }
+  .help-find .over .help-search-results li:last-child { border-bottom: 0; }
+  .page .over .help-search-results a { padding: .75rem 0 .8rem; }
+  .over .help-search-title { font-size: 1.125rem; }
+  @media (prefers-color-scheme: dark) { .page { --over: #5b6070; } }
+
+  /* On the first help page the field is part of the band. The bar's color is a strip of its own there, behind the band. */
+  .help-find[data-hub], .help-find[data-hub] > .wrap { display: contents; }
+  .help-find[data-hub] { --shrink: 0px; --label: 2.28125rem; --field: calc(4rem - var(--shrink)); --now: calc(var(--field) + 2 * var(--pad)); }
+  .help-find[data-hub]::before { display: block; position: sticky; z-index: 1; inset: 0 auto auto; height: var(--now); margin: calc(-1 * (var(--slope) + var(--now))) calc(50% - 50vw) 0; }
+  .help-home .band { position: relative; z-index: 2; }
+  .help-search-mark { position: absolute; margin-top: -8.5rem; }
+  .help-find[data-hub] .help-search { position: sticky; z-index: 3; top: calc(var(--pad) - var(--label)); max-width: 41rem; height: calc(var(--label) + 4rem); margin: -8.5rem 0 calc(var(--slope) + 4.85rem); pointer-events: none; }
+  @media (min-width: 701px) { .help-find[data-hub] .help-search { width: calc(100% - var(--patient) - 2rem); } }
+  .help-find[data-hub] :is(label, .help-search-field) { pointer-events: auto; }
+  .help-find[data-hub] label { position: static; display: block; width: auto; height: var(--label); overflow: visible; clip-path: none; color: var(--on-band); font-size: 1.1875rem; font-weight: 650; line-height: 1.5; }
+  .help-find[data-hub] input { height: var(--field); padding-left: 3.5rem; border-width: 3px; border-radius: .75rem; font-size: calc(1.25rem - var(--shrink) * .1); }
+  .help-find[data-hub] input:focus-visible { outline-offset: calc(3px - var(--shrink) * .15); }
+  .help-find[data-hub] svg { left: 1.15rem; width: 1.5rem; }
+  .help-find[data-hub] .help-search-out { max-width: 44rem; margin-top: -1.6rem; }
+  .help-find[data-hub] .help-search-out[hidden] { display: block; }
+  .help-find[data-hub] .help-search-out:not(.over) { min-height: 1.6rem; }
+  .help-find[data-hub] :not(.over) > .help-search-results { margin-bottom: 3.5rem; }
+  .help-find[data-hub] .help-search-out.over { position: fixed; z-index: 4; top: var(--now); left: max(var(--gut), 50vw - var(--column) / 2); width: min(41rem, 100vw - 2 * var(--gut)); margin: 0; }
+  @media (max-width: 700px) {
+    /* from edge to edge, so nothing of the page shows beside the results */
+    .help-find .help-search-out.over { left: calc(-1 * var(--gut)); width: 100vw; padding-inline: var(--gut); max-height: var(--room, 100vh); border-width: 0 0 2px; border-radius: 0; }
+    .help-find[data-hub] .help-search-out.over { left: 0; width: 100vw; }
+  }
+  [data-help-searching] .help-browse { display: none; }
+
+  @media print { .help-find { display: none !important; } }
+</style>

@@ -1,3 +1,5 @@
+import { build, COLOR } from './gl';
+
 /**
  * Draws the hero's slides on their way from the box into the camera: one canvas, one picture per scroll position.
  * The camera, the sun, the poses and the light on every slide come from the Blender scene (blender/flight_bake.py),
@@ -29,15 +31,7 @@ float sunlight(vec3 p, int self, int last) {
   for (int i = 0; i < last; i++) if (i != self) v *= 1. - meets(i, p, sun, SUN, at);
   return v;
 }
-vec3 light(vec3 c) { return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)); }
-vec3 screen(vec3 c) { c = clamp(c, 0., 1.); return mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c)); }
-// Khronos PBR Neutral, the view the renders use
-vec3 neutral(vec3 c) {
-  float x = min(c.r, min(c.g, c.b)), o = x < .08 ? x - 6.25 * x * x : .04; c -= o;
-  float p = max(c.r, max(c.g, c.b)); if (p < .76) return c;
-  float n = 1. - .0576 / (p - .52); c *= n / p; return mix(c, vec3(n), 1. - 1. / (.15 * (p - n) + 1.));
-}
-vec3 print(sampler2D t, int i, vec2 at, float blur) { vec2 q = clamp(vec2(at.x, -at.y) / 5.2 + .5, .02, .98); return light(textureLod(t, (q + vec2(i % 4, i / 4)) / vec2(4, 3), blur).rgb); }
+${COLOR}vec3 print(sampler2D t, int i, vec2 at, float blur) { vec2 q = clamp(vec2(at.x, -at.y) / 5.2 + .5, .02, .98); return light(textureLod(t, (q + vec2(i % 4, i / 4)) / vec2(4, 3), blur).rgb); }
 `;
 const PLACE = `#version 300 es
 in vec2 a; out vec2 uv; void main() { uv = a; gl_Position = vec4(a.x * 2. - 1., 1. - a.y * 2., 0, 1); }`;
@@ -116,23 +110,9 @@ void main() {
   o = vec4(mix(screen(neutral(c)), texture(base, (here + vec2(-2, 3)) / canvas).rgb, before) * a, a); // on that edge: its colour from just inside
 }`;
 
-export const context = (canvas: HTMLCanvasElement) =>
-  canvas.getContext('webgl2', { alpha: true, antialias: false, depth: false, premultipliedAlpha: true, powerPreference: 'low-power' });
-
 export function flight(gl: WebGL2RenderingContext, data: Numbers, pictures: Pictures) {
   const canvas = gl.canvas;
-  const build = (vertex: string, fragment: string) => {
-    const program = gl.createProgram()!;
-    for (const [type, code] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
-      const shader = gl.createShader(type)!;
-      gl.shaderSource(shader, code); gl.compileShader(shader); gl.attachShader(program, shader);
-      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(shader) ?? 'shader');
-    }
-    gl.bindAttribLocation(program, 0, 'a'); gl.linkProgram(program);
-    const places = new Map<string, WebGLUniformLocation | null>();
-    return { program, at: (name: string) => { if (!places.has(name)) places.set(name, gl.getUniformLocation(program, name)); return places.get(name)!; } };
-  };
-  const scene = build(PLACE, SCENE), card = build(PLACE_CARD, CARD), corners = gl.createBuffer(), textures: WebGLTexture[] = [];
+  const scene = build(gl, PLACE, SCENE), card = build(gl, PLACE_CARD, CARD), corners = gl.createBuffer(), textures: WebGLTexture[] = [];
   gl.bindBuffer(gl.ARRAY_BUFFER, corners);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);

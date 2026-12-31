@@ -1,0 +1,6 @@
+---
+/** A path through the camera's menu, on the pages that are not Markdown: "Network → Wi-Fi = On". Several go on separate lines. */
+import { menuHtml } from '../lib/help-markdown.mjs';
+const { path } = Astro.props as { path: string };
+---
+<Fragment set:html={menuHtml(path)} />

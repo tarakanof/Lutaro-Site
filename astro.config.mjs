@@ -1,15 +1,17 @@
 import { defineConfig } from 'astro/config';
+import { remarkHelp } from './src/lib/help-markdown.mjs';
 
-// Where the site lives. A move to a custom domain is these two lines:
-// SITE becomes the domain and BASE becomes '/'. Canonical links, the sitemap,
-// robots.txt, social tags and every internal link are derived from them, and
-// the page paths (/setup/, /privacy/, ...) stay the same.
-const SITE = 'https://tarakanof.github.io';
-const BASE = '/Lutaro-Site';
+// Where the site lives. Canonical links, the sitemap, robots.txt, social tags
+// and every internal link are derived from these two lines. The old address,
+// tarakanof.github.io/Lutaro-Site/, only redirects (scripts/build-redirects.mjs).
+const SITE = 'https://lutaro.akitaka.me';
+const BASE = '/';
 
 export default defineConfig({
   site: SITE,
   base: BASE,
+  image: { service: { entrypoint: './src/lib/image-service.mjs' } },
   // The styles are small, and inlining them saves the first paint a round trip.
   build: { inlineStylesheets: 'always' },
+  markdown: { remarkPlugins: [[remarkHelp, { base: BASE.replace(/\/$/, '') }]] },
 });
